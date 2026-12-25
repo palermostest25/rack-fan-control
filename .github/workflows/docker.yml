@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - run: sudo e2e/test_install.sh
+      - run: sudo CI=1 e2e/test_install.sh
 
   container:
     # build the image; prove it starts, serves, controls a demo server, hands the fans back on stop,
