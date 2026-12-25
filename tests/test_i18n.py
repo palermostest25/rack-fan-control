@@ -13,7 +13,8 @@ ATTRS = ("placeholder", "title", "aria-label")
 SAME = {"Fan Control", "Homarr", "Grafana", "Prometheus", "Discord", "ntfy", "Gotify", "Smart", "CPU", "IPMI",
         "Redfish", "iDRAC", "iLO", "BMC", "EN", "PT", "°C", "°F", "%", "W", "s", "min", "rpm", "k rpm", "Auto",
         "@here", "@everyone", "iFrame", "Webhook", "JSON", "Bearer", "Supermicro", "Dell", "HPE", "max", "URL",
-        "RPM", "UP", "fan-control", "CSV", "Rack A", "tk_…",
+        "RPM", "UP", "fan-control", "CSV", "Rack A", "tk_…", "fc_…",
+        "Europe/Lisbon", "keep CPU under 65 C for 30 minutes",  # an example, and what the command understands
         # menu names in Homarr, Grafana and Discord, which the reader looks for in English
         "Add board content", "Management → Custom Widgets", "Dashboards → New → Import", "Developer Mode → Copy ID"}
 
@@ -129,7 +130,7 @@ class Portuguese(unittest.TestCase):
         """Literal strings handed to translate() and toast() in the scripts."""
         keys, patterns = dictionary()
         missing = []
-        for js in ("app.js", "editor.js", "alerts.js", "integrations.js", "embed.js"):
+        for js in ("app.js", "editor.js", "alerts.js", "integrations.js", "embed.js", "floor.js", "systems.js"):
             src = (WEB / js).read_text(encoding="utf-8")
             for text in re.findall(r'(?:translate|toast)\("((?:[^"\\]|\\.)+)"', src):
                 probe = text + "x" if text.endswith(": ") else text  # "Could not save: " + the error

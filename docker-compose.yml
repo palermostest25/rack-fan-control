@@ -1,9 +1,9 @@
 services:
   fan-control:
-    image: ghcr.io/st-devpt/rack-fan-control:2   # the major version: fixes and features, never a breaking change
+    image: ghcr.io/palermostest25/rack-fan-control:3   # the major version: fixes and features, never a breaking change
     container_name: fan-control
     restart: unless-stopped
-    stop_grace_period: 60s        # time to hand every fan back to its BMC on `docker stop`
+    stop_grace_period: 70s        # time to hand every fan back to its BMC on `docker stop`
     init: true                    # reaps ssh children a timed-out iLO 4 command leaves behind
     logging:
       options: {max-size: 10m, max-file: "3"}
@@ -18,7 +18,7 @@ services:
       # Servers are added in the dashboard. They can also be declared here, which makes
       # them read-only in the dashboard:
       # SERVER_1_NAME: Rack A
-      # SERVER_1_DRIVER: dell      # dell, supermicro, ilo4-unlocked, redfish, ipmi or demo
+      # SERVER_1_DRIVER: dell      # dell, supermicro, ilo4-floor, ilo4-unlocked, redfish, ipmi or demo
       # SERVER_1_HOST: 192.168.1.120
       # SERVER_1_USERNAME: root
       # SERVER_1_PASSWORD: calvin

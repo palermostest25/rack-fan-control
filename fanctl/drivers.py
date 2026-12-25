@@ -213,6 +213,8 @@ class Driver:
     def set_pcie(self, enabled):
         raise DriverError("not supported")
 
+    semantics = "monitor"  # what set_speed means: "exact_speed", "speed_cap" (the BMC may go slower) or
+                           # "minimum_floor" (the BMC may go faster, always)
     exact_speed = False  # set_speed() sets the duty itself (not a cap), so a speed always gives the same RPM
     notice = None        # something the driver decided that the event log should show, taken once by the server
 
@@ -237,7 +239,7 @@ class Driver:
     @classmethod
     def info(cls):
         return {"kind": cls.kind, "label": cls.label, "vendor": cls.vendor, "description": cls.description,
-                "control": cls.control, "pcie": cls.pcie, "experimental": cls.experimental,
+                "control": cls.control, "semantics": cls.semantics, "pcie": cls.pcie, "experimental": cls.experimental,
                 "needs_host": cls.needs_host, "monitor_reason": cls.monitor_reason}
 
 
@@ -352,7 +354,7 @@ class DellDriver(IPMIDriver):
     pcie = True
     monitor_reason = ""
 
-    exact_speed = True
+    exact_speed, semantics = True, "exact_speed"
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -418,7 +420,7 @@ class SupermicroDriver(IPMIDriver):
     min_speed = 25  # below about this many fans read under their lower critical RPM and the BMC goes to full
     control = True
     experimental = True
-    exact_speed = True
+    exact_speed, semantics = True, "exact_speed"
     monitor_reason = ""
 
     REASSERT = 600  # switch to Full mode again every 10 min, in case the BMC was reset
@@ -579,6 +581,10 @@ class RedfishDriver(Driver):
         except http.client.HTTPException as e:  # a truncated answer is a failed reading, not a crash
             raise DriverError(f"Redfish {path}: {e!r}") from e
 
+    def sign_in(self):
+        """The headers that say who asks."""
+        return {"Authorization": "Basic " + base64.b64encode(f"{self.username}:{self.password}".encode()).decode()}
+
     def _get(self, path, method="GET", body=None):
         if self.verify_tls:
             https = urllib.request.HTTPSHandler(context=ssl.create_default_context())
@@ -587,15 +593,15 @@ class RedfishDriver(Driver):
         else:
             # scans and connection tests: self-signed, no pin yet, and no password goes to a scan
             https = urllib.request.HTTPSHandler(context=ssl._create_unverified_context())  # noqa: S323
-        token = base64.b64encode(f"{self.username}:{self.password}".encode()).decode()
         host = f"[{self.host}]" if self.host.count(":") > 1 and not self.host.startswith("[") else self.host
         req = urllib.request.Request(f"https://{host}{path}", method=method,
                                      data=None if body is None else json.dumps(body).encode(), headers={
-            "Authorization": f"Basic {token}", "Accept": "application/json", "OData-Version": "4.0",
+            **self.sign_in(), "Accept": "application/json", **({} if "?page=" in path else {"OData-Version": "4.0"}),
             **({"Content-Type": "application/json"} if body is not None else {})})
         opener = urllib.request.build_opener(https, SameOriginRedirect)
         try:
             with opener.open(req, timeout=self.timeout) as r:
+                self.answer_headers = r.headers
                 return json.loads(r.read(5_000_000) or b"{}")
         except urllib.error.HTTPError as e:
             raise DriverError(f"Redfish {path}: HTTP {e.code} {e.reason}"
@@ -742,10 +748,12 @@ class RedfishDriver(Driver):
 
 class ILO4UnlockedDriver(RedfishDriver):
     kind = "ilo4-unlocked"
-    label = "HPE iLO 4 with unlocked firmware"
+    semantics = "speed_cap"
+    label = "HPE iLO 4 unlocked: speed cap (legacy)"
     vendor = "HPE"
     description = ("ProLiant Gen8 / Gen9 running the community-patched iLO 4 2.77. Reads over Redfish, "
-                   "caps fan speed over SSH. Experimental.")
+                   "caps fan speed over SSH, which can hold the iLO's cooling back. Kept for existing setups; "
+                   "the minimum fan speed type is the safer choice.")
     control = True
     experimental = True
     monitor_reason = ""
@@ -824,7 +832,7 @@ class DemoDriver(Driver):
     pcie = True
     needs_host = False
 
-    exact_speed = True
+    exact_speed, semantics = True, "exact_speed"
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -874,6 +882,8 @@ class DemoDriver(Driver):
 
 DRIVERS = {d.kind: d for d in (DellDriver, SupermicroDriver, ILO4UnlockedDriver, RedfishDriver, IPMIDriver, DemoDriver)}
 
+from . import ilo4  # noqa: E402,F401  (adds its driver to DRIVERS: it builds on the Redfish one above)
+
 
 # ---------------------------------------------------------------- detection
 
@@ -898,7 +908,7 @@ def suggest(vendor, product, firmware):
     if "hp" in text.split() or "hpe" in text or "ilo" in text:
         if "ilo 4" in text or "ilo4" in text:
             return "redfish", ("HPE iLO 4: monitored over Redfish. If you flashed the community-unlocked 2.77 firmware, "
-                               "choose \"HPE iLO 4 with unlocked firmware\" instead.")
+                               "choose \"HPE iLO 4 unlocked: minimum fan speed\" instead.")
         return "redfish", "HPE iLO: monitored over Redfish; HPE firmware does not allow fan control."
     if vendor or product:
         return "redfish", f"{(vendor or product).strip()}: monitored over Redfish."

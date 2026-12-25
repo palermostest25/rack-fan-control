@@ -1,0 +1,29 @@
+# TrueNAS SCALE: Apps > Discover > Custom App > Install via YAML. It drives the motherboard's fans.
+# First, in System > Advanced > Init/Shutdown Scripts, add a Post Init command. It loads the driver of the fan chip
+# and lets uid 1000 write the points of its fan curves, and nothing else:
+#   modprobe nct6775; sleep 2; chown 1000 /sys/devices/platform/nct6775.*/hwmon/hwmon*/pwm*_auto_point*_pwm
+services:
+  fan-control:
+    image: ghcr.io/palermostest25/rack-fan-control:3
+    restart: unless-stopped
+    stop_grace_period: 70s
+    init: true
+    ports:
+      - "8444:8444"
+    volumes:
+      - /mnt/tank/apps/fan-control:/data                            # owned by uid 1000
+      - /sys:/host/sys:ro
+      - /sys/devices/platform:/host/sys/devices/platform
+    environment:
+      PORT: "8444"
+      TLS: auto
+      TLS_NAMES: "192.168.1.20"
+      TZ: Europe/Lisbon
+      HOST_SYSFS_ROOT: /host/sys
+      WEB_PASSWORD_FILE: /data/web_password                         # one line; owned by uid 1000, mode 600
+      SERVER_1_NAME: NAS
+      SERVER_1_DRIVER: board
+      SERVER_1_HOST: local
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

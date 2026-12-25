@@ -32,8 +32,10 @@ function curveSpeed(curve, temp) {
 const hot = (cpu, failsafe) => cpu != null && failsafe != null && cpu >= failsafe - 5;
 
 function status(x) {
+  if (x.stale) return { cls: "bad", text: "Offline" };
   if (x.error) return { cls: "bad", text: "Unreachable" };
   if (!x.updated) return { cls: "", text: "Connecting…" };
+  if (x.semantics === "minimum_floor") return flStatus(x);
   if (x.failsafe) return { cls: "warn", text: "Failsafe · automatic" };
   if (x.following === false) return { cls: "warn", text: "Fans not following" };
   if (x.effective === "monitor") return { cls: "ok", text: "Monitoring" };
@@ -48,13 +50,13 @@ function parseRoute() {
   if (parts[0] === "add") return { view: "edit", driver: parts[1] || "" };
   if (parts[0] === "edit" && parts[1]) return { view: "edit", id: parts[1] };
   if (parts[0] === "alerts") return { view: "alerts" };
-  if (["prometheus", "grafana", "homarr", "automation", "backup"].includes(parts[0])) return { view: parts[0] };
+  if (["prometheus", "grafana", "homarr", "automation", "backup", "systems"].includes(parts[0])) return { view: parts[0] };
   return { view: "overview" };
 }
 
 // Pages with unsaved changes register here; leaving one asks first, and so does closing the tab.
-const unsaved = { server: () => dirty, alerts: () => typeof aDirty !== "undefined" && aDirty };
-const discard = { server: () => { dirty = false; }, alerts: () => { aDirty = false; } };
+const unsaved = { server: () => dirty || flDirty, alerts: () => typeof aDirty !== "undefined" && aDirty };
+const discard = { server: () => { dirty = flDirty = false; }, alerts: () => { aDirty = false; } };
 
 function go() {
   const next = parseRoute();
@@ -63,9 +65,10 @@ function go() {
     if (!confirm(translate("Discard unsaved changes?"))) { history.back(); return; }
     discard[route.view]();
   }
+  if (next.id !== route.id || next.view !== route.view) flLeave();
   if (next.view === "server" && next.id !== route.id) { server = null; draft = null; $("#changes").open = $("#sel").open = false; }
   route = next;
-  $$(".view").forEach(v => v.hidden = v.id !== "v-" + route.view);
+  showView();
   $$(".side-nav a").forEach(a => a.setAttribute("aria-current", a.dataset.route === route.view));
   renderSide();
   if (route.view === "server") pollServer();
@@ -73,14 +76,22 @@ function go() {
   if (route.view === "edit") openEditor();
   if (route.view === "overview") renderOverview();
   if (route.view === "alerts" && typeof aDirty !== "undefined" && !aDirty) loadAlerts();
+  if (route.view === "systems") renderSystems();
   if (["prometheus", "grafana", "homarr", "automation"].includes(route.view)) renderIntegration(route.view);
   const title = { overview: "Overview", alerts: "Alerts", prometheus: "Prometheus", grafana: "Grafana", homarr: "Homarr",
-                  automation: "Automation", backup: "Backup",
+                  automation: "Automation", backup: "Backup", systems: "Systems",
                   edit: route.id ? "Edit server" : "Add a server" }[route.view];
   if (title) document.title = `${translate(title)} · Fan Control`;
   scrollTo(0, 0);
 }
 addEventListener("hashchange", go);
+// a server driven by minimums has a page of its own (floor.js)
+function showView() {
+  const floor = route.view === "server" && (server || overview?.servers.find(x => x.id === route.id))?.semantics === "minimum_floor";
+  const id = floor ? "v-floor" : "v-" + route.view;
+  $$(".view").forEach(v => v.hidden = v.id !== id);
+  return floor;
+}
 
 // ---------------------------------------------------------------- data
 async function pollOverview() {
@@ -91,10 +102,10 @@ async function pollOverview() {
     // a page left open across an upgrade would run the old script against the new server: reload it
     // once it has nothing unsaved
     pollOverview.version ??= overview.version;
-    if (overview.version !== pollOverview.version && !dirty && !(typeof aDirty !== "undefined" && aDirty)) return location.reload();
+    if (overview.version !== pollOverview.version && !dirty && !flDirty && !(typeof aDirty !== "undefined" && aDirty)) return location.reload();
     $("#signout").hidden = !overview.auth;
     document.body.classList.toggle("viewer", overview.role === "viewer");
-    for (const sel of ["#control-body", ".al-grid", "#channels", "#hm-fields"])  // look, not touch, also by keyboard
+    for (const sel of ["#control-body", ".al-grid", "#channels", "#hm-fields", "#f-sched", "#f-safety", "#f-groups", "#f-sensors input", "#f-pedit .f-row", "#f-points"])  // look, not touch, also by keyboard
       $$(sel).forEach(el => { el.inert = overview.role === "viewer"; });
     $("#version").textContent = /^\d/.test(overview.version) ? "v" + overview.version : overview.version;
     $("#update").hidden = !overview.update;
@@ -104,6 +115,7 @@ async function pollOverview() {
     }
     renderSide();
     if (route.view === "overview") renderOverview();
+    if (route.view === "systems") drawSystems();
     offline(false);
   } catch {
     offline(true);
@@ -130,7 +142,9 @@ async function pollServer() {
     if (!r.ok) throw new Error(r.status);
     const s = await r.json();
     if (route.view !== "server" || route.id !== id) return;
+    s.id = id;  // the server of another system answers with its id there
     server = s;
+    if (showView()) { await pollFloor(id); return offline(false); }
     if (!dirty) draft = structuredClone(server.settings);
     renderServer();
     offline(false);
@@ -165,7 +179,7 @@ function renderOverview() {
   }
   const temps = list.map(x => x.cpu_temp).filter(v => v != null);
   const watts = list.map(x => x.watts).filter(v => v != null);
-  const issues = list.filter(x => x.error || x.failsafe || x.following === false).length;
+  const issues = list.filter(x => ["bad", "warn"].includes(status(x).cls) && x.phase !== "dry run" && x.phase !== "testing").length;
   $("#ov-lede").textContent = [
     `${list.length} server${list.length > 1 ? "s" : ""}`,
     temps.length ? `hottest CPU ${fmt(tv(Math.max(...temps)))} ${tu()}` : "",
@@ -180,7 +194,7 @@ function card(x) {
   const st = status(x);
   const fans = x.effective === "manual" ? `${x.applied_speed}%` : x.fan_pct != null ? `${x.fan_pct}%` :
     x.fan_rpm != null ? `${(x.fan_rpm / 1000).toFixed(1)}k rpm` : "—";
-  const badge = x.control ? (x.experimental ? "Fan control · experimental" : "Fan control") : "Monitoring";
+  const badge = x.agent ? x.agent_name : x.semantics === "minimum_floor" ? "Minimum fan speeds" : x.control ? (x.experimental ? "Fan control · experimental" : "Fan control") : "Monitoring";
   return `<a class="card${x.error ? " is-bad" : x.failsafe || x.following === false ? " is-warn" : ""}" href="#/server/${encodeURIComponent(x.id)}">
     <div class="card-top"><span class="dot ${st.cls}"></span><b>${esc(x.name)}</b><span class="vendor">${esc(x.vendor)}</span></div>
     <div class="card-sub">${esc(x.model || x.driver_label)}${x.host ? " · " + esc(x.host) : ""}</div>
@@ -230,7 +244,7 @@ function renderServer() {
   $("#s-vendor").textContent = s.driver_label;
   $("#s-model").textContent = s.model || s.driver_label;
   $("#host").textContent = s.driver === "demo" ? "simulated data" : s.host === "local" ? "local BMC" : s.host;
-  $("#s-edit").hidden = false;
+  $("#s-edit").hidden = $("#s-diag").hidden = s.id.includes("~");  // an agent's connection is set on the agent
   $("#s-edit").href = "#/edit/" + encodeURIComponent(s.id);
   $("#s-diag").href = `/api/servers/${encodeURIComponent(s.id)}/diagnostics`;
   const stale = !s.updated || Date.now() / 1000 - s.updated > s.interval * 3;
@@ -1140,7 +1154,7 @@ $("#accept-cert").onclick = async () => {
 let resizing;
 addEventListener("resize", () => {  // once the window settles, not on every pixel of a drag
   clearTimeout(resizing);
-  resizing = setTimeout(() => { if (route.view === "server" && server) renderServer(); }, 150);
+  resizing = setTimeout(() => { if (route.view === "server" && server) showView() ? flRender() : renderServer(); }, 150);
 });
 addEventListener("beforeunload", e => { if (Object.values(unsaved).some(f => f())) e.preventDefault(); });
 

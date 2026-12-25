@@ -41,7 +41,7 @@ def widget_view(srv, fields):
         stale = not s["updated"] or now - s["updated"] > INTERVAL * 4
         mode = srv.settings()["mode"]
         out["health"] = "error" if s["error"] or stale else "warn" if s["failsafe"] else "ok"
-        out["mode"] = ("BMC error" if s["error"] or stale else "Failsafe" if s["failsafe"]
+        out["mode"] = (str(s.get("phase") or "starting").capitalize() if hasattr(srv, "cfg_floor") and not stale else "BMC error" if s["error"] or stale else "Failsafe" if s["failsafe"]
                        else "Monitoring" if s["effective"] == "monitor" else "Automatic" if s["effective"] == "auto"
                        else {"fixed": "Fixed", "curve": "Curve", "smart": "Smart"}.get(mode, mode.title()))
     if "cpu" in fields:

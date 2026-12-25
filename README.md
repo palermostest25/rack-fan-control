@@ -6,14 +6,14 @@
 
 <p align="center">
   <b>Quiet rack servers, without cooking them.</b><br>
-  Self-hosted fan control for Dell PowerEdge, Supermicro and HPE ProLiant, with a smart mode that learns
-  your server, and the BMC as the safety net.
+  Self-hosted fan control for Dell PowerEdge, Supermicro, HPE ProLiant and ordinary PCs, with a smart mode
+  that learns your server, one page for every machine, and the BMC as the safety net.
 </p>
 
 <p align="center">
-  <a href="https://github.com/ST-DEVPT/rack-fan-control/actions/workflows/docker.yml"><img alt="CI" src="https://github.com/ST-DEVPT/rack-fan-control/actions/workflows/docker.yml/badge.svg"></a>
-  <a href="https://github.com/ST-DEVPT/rack-fan-control/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ST-DEVPT/rack-fan-control?color=e4501b"></a>
-  <a href="https://github.com/ST-DEVPT/rack-fan-control/pkgs/container/rack-fan-control"><img alt="Image" src="https://img.shields.io/badge/ghcr.io-amd64%20%7C%20arm64-2c6b8a"></a>
+  <a href="https://github.com/palermostest25/rack-fan-control/actions/workflows/docker.yml"><img alt="CI" src="https://github.com/palermostest25/rack-fan-control/actions/workflows/docker.yml/badge.svg"></a>
+  <a href="https://github.com/palermostest25/rack-fan-control/releases"><img alt="Release" src="https://img.shields.io/github/v/release/palermostest25/rack-fan-control?color=e4501b"></a>
+  <a href="https://github.com/palermostest25/rack-fan-control/pkgs/container/rack-fan-control"><img alt="Image" src="https://img.shields.io/badge/ghcr.io-amd64%20%7C%20arm64-2c6b8a"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%E2%80%933.15-3b7a39">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-none-3b7a39">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4f4d48"></a>
@@ -88,6 +88,11 @@ a container stop. A watchdog restarts it if it stalls, and a small script on the
 - **Made to be left alone**: plain Python with no dependencies, a non-root read-only container, read-only
   accounts, revocable sessions and tokens, backups, English and Portuguese, °C and °F.
 
+- **Floors** for HPE iLO 4 and motherboards: raises the lowest speed and leaves the machine's own thermal
+  control in charge above it. [How floors work](docs/floors.md)
+- **Runs where the fans are**, as a service on Debian or Proxmox VE or as a container, with
+  [one page for all of them](docs/install.md#one-page-for-every-machine).
+
 ## Contents
 
 [Supported hardware](#supported-hardware) ·
@@ -110,6 +115,8 @@ a container stop. A watchdog restarts it if it stalls, and a small script on the
 | --- | --- | --- | --- |
 | **Dell PowerEdge (iDRAC)** | iDRAC 6, 7, 8, and iDRAC 9 up to firmware 3.30.30.30 | Yes | IPMI |
 | **Supermicro** | X10, X11 and X12 boards | Yes, experimental | IPMI |
+| **HPE iLO 4: minimum speeds** | ProLiant Gen8 / Gen9 with the community-patched iLO 4 2.77 | Yes, [floors only](docs/floors.md): never a maximum | Redfish, and local IPMI |
+| **This computer's motherboard** | PCs and NAS boxes with a Nuvoton NCT67xx fan chip | Yes, [floors only](docs/floors.md#motherboards) | Linux hwmon, disks |
 | **HPE iLO 4, unlocked firmware** | ProLiant Gen8 / Gen9 with the community-patched iLO 4 2.77 | Yes (caps over SSH), experimental | Redfish |
 | **Redfish** | HPE iLO 4 (2.30+), iLO 5, iLO 6, Lenovo XCC, Dell iDRAC 9, most recent BMCs | Monitoring only; on Dell iDRAC 9/10, the iDRAC's own thermal settings (experimental) | Redfish |
 | **Other IPMI** | Any BMC with IPMI over LAN | Monitoring only | IPMI |
@@ -125,11 +132,29 @@ type for you. The scan only accepts private ranges, up to a /22, and only an adm
 
 ## Quick start
 
+There are two ways to run it. **On the machine itself**, as a service: best for a Proxmox VE or Debian host, since
+it needs no container and starts before the guests do. **As a container**, anywhere: for BMCs reached over the
+network, and for the page that shows every machine.
+
+### On the machine
+
+```bash
+curl -fsSLO https://github.com/palermostest25/rack-fan-control/releases/latest/download/rack-fan-control.tar.gz
+curl -fsSL https://github.com/palermostest25/rack-fan-control/releases/latest/download/rack-fan-control.tar.gz.sha256 | sha256sum -c
+tar xzf rack-fan-control.tar.gz && cd rack-fan-control
+./install.sh --check      # only looks
+sudo ./install.sh         # asks, shows what it will do, then installs; starts in monitoring
+```
+
+Upgrades, rollback, options without questions: [docs/install.md](docs/install.md).
+
+### In a container
+
 **1. Run the container**
 
 ```bash
 mkdir fan-control && cd fan-control
-curl -O https://raw.githubusercontent.com/ST-DEVPT/rack-fan-control/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/palermostest25/rack-fan-control/main/docker-compose.yml
 mkdir data && chown 1000:1000 data
 ```
 
@@ -155,8 +180,8 @@ Before adding a server, prepare its BMC:
 - **HPE iLO 4 unlocked**: SSH (port 22) and HTTPS must both be reachable, and the firmware must be the patched 2.77.
 
 Images are built for `linux/amd64` and `linux/arm64`. Use the major version tag,
-`ghcr.io/st-devpt/rack-fan-control:2`: it takes every fix and feature of 2.x and never a change that breaks
-your settings. `:latest` follows the main branch, `:2.2` or `:2.2.0` pin a release.
+`ghcr.io/palermostest25/rack-fan-control:3`: it takes every fix and feature of 3.x and never a change that breaks
+your settings. `:latest` follows the main branch, `:3.0` or `:3.0.0` pin a release.
 
 ## Configuration
 
@@ -572,11 +597,14 @@ Use **Test connection** (Edit on the server's page) to see the BMC's answer with
 
 ## Upgrading
 
+**From 2.x to 3.x:** change the image to `ghcr.io/palermostest25/rack-fan-control:3`; nothing else. Your settings,
+history and tokens carry over, and every 2.x server type works as before. To go back, put the old image back.
+
 ```bash
 docker compose pull && docker compose up -d
 ```
 
-**From 1.x:** the image is now `ghcr.io/st-devpt/rack-fan-control`; change it in your compose file.
+**From 1.x:** the image is now `ghcr.io/palermostest25/rack-fan-control`; change it in your compose file.
 `IDRAC_*` variables keep working, with their settings and history. Metrics are renamed from `idrac_*` to
 `fanctl_*`: re-import the Grafana dashboard. The mode called "Dell" is now "Automatic"; saved settings are
 converted. Sessions from 1.x are signed out once.
@@ -618,5 +646,7 @@ server page, controls), `editor.js` (adding servers), `alerts.js`, `integrations
 Homarr, backup) and `i18n.js` (the Portuguese translation), served with a strict Content-Security-Policy.
 
 ## License
+
+Built on [Rack Fan Control](https://github.com/ST-DEVPT/rack-fan-control) by Pedro Costa.
 
 [MIT](LICENSE). Bundled fonts: Archivo and IBM Plex Mono, under the SIL Open Font License (`web/fonts/`).

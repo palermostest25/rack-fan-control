@@ -90,6 +90,8 @@ send_auto() {  # host user password driver: the BMC's own fan control back, by t
         SSHPASS="$3" sshpass -e ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new           -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group1-sha1 -o HostKeyAlgorithms=+ssh-rsa           -l "$2" "$1" "fan p $n max 255" >/dev/null 2>&1 && ok=0
       done
       return $ok ;;
+    # minimums only: whatever is set, the iLO can still go faster, so there is nothing to hand back
+    ilo4-floor|board) log "$1 is driven by minimum fan speeds and needs no guard; left alone"; return 0 ;;
     *) log "unknown driver '$4' for $1"; return 1 ;;
   esac
 }

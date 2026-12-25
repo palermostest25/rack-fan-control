@@ -10,9 +10,8 @@ import signal
 import sys
 import threading
 import time
-from http.server import ThreadingHTTPServer
 
-from fanctl import config, logs, updates, web
+from fanctl import alerts, config, fleet, listen, logs, passwords, tls, updates, web
 from fanctl.alerts import DISCORD_WEBHOOK, WEBHOOK_RE, reporter
 from fanctl.server import SERVERS, load_registry, release_all, stalled
 
@@ -35,7 +34,7 @@ def shutdown(*_):
     """docker stop: every fan back to its BMC, all servers at once, well inside the grace period
     (stop_grace_period: 60s in the compose file; Docker's default is 10 s)."""
     for s in list(SERVERS.values()):
-        s.log("Stopping: handing fans back to automatic control")
+        s.log("Stopping: handing fans back to automatic control" if not hasattr(s, "cfg_floor") else "Stopping")
     failed = release_all(SERVERS.values(), deadline=40)
     if failed:
         log.error("could not hand the fans back for %s", ", ".join(failed))
@@ -57,48 +56,12 @@ def watchdog():
             os._exit(1)
 
 
-class BoundedServer(ThreadingHTTPServer):
-    """A thread per request, but never more than MAX_REQUESTS at once: a flood of slow or idle
-    connections waits its turn instead of using up threads and memory."""
-    MAX_REQUESTS = 64
-    WAIT = 10  # seconds a request waits for a free slot
-    request_queue_size = 64  # connections the kernel holds before accept(); a proxy opens many at once
-    daemon_threads = True
-
-    def __init__(self, *a, **kw):
-        super().__init__(*a, **kw)
-        self.slots = threading.BoundedSemaphore(self.MAX_REQUESTS)
-
-    def process_request(self, request, client_address):
-        if not self.slots.acquire(timeout=self.WAIT):  # busy: refuse this one rather than queue forever
-            try:  # with an answer: a silently closed connection reaches the browser as a proxy's 502
-                request.settimeout(1)
-                request.recv(65536)  # the request itself: closing with it unread would reset the connection
-                request.sendall(b"HTTP/1.0 503 Service Unavailable\r\nContent-Type: application/json\r\n"
-                                b"Retry-After: 5\r\nConnection: close\r\n\r\n"
-                                b'{"error": "too many requests at once; try again in a moment"}')
-            except OSError:
-                pass
-            self.shutdown_request(request)
-            return
-        try:
-            super().process_request(request, client_address)
-        except Exception:
-            self.slots.release()
-            raise
-
-    def process_request_thread(self, request, client_address):
-        try:
-            super().process_request_thread(request, client_address)
-        finally:
-            self.slots.release()
-
-
 def main():
     logs.setup()
     if not data_dir_writable():
         sys.exit(f"ERROR: cannot write to {config.DATA_DIR.resolve()}. The container runs as uid 1000; "
                  "fix the volume's owner with: chown -R 1000:1000 <host folder>")
+    passwords.apply()
     load_registry()
     web.KEY = web.session_key() if config.WEB_PASSWORD else b""
     if DISCORD_WEBHOOK and not WEBHOOK_RE.fullmatch(DISCORD_WEBHOOK):
@@ -114,9 +77,28 @@ def main():
     threading.Thread(target=reporter, args=(SERVERS,), daemon=True, name="reporter").start()
     threading.Thread(target=watchdog, daemon=True, name="watchdog").start()
     threading.Thread(target=updates.loop, daemon=True, name="updates").start()
-    log.info("Fan Control %s listening on :%s for %d server(s)", config.VERSION, config.PORT, len(SERVERS))
-    # every interface inside the container; what reaches it is decided by the published port
-    BoundedServer(("0.0.0.0", config.PORT), web.Handler).serve_forever()  # noqa: S104
+    threading.Thread(target=alerts.retry_loop, daemon=True, name="alerts-retry").start()
+    fleet.load()
+    log.info("Fan Control %s for %d server(s), %d other system(s)", config.VERSION, len(SERVERS), len(fleet.AGENTS))
+    if config.SOCKET:
+        listen.serve_local(config.SOCKET, web.Handler)
+    listen.serve(config.BIND, config.PORT, web.Handler, https())
+
+
+def https():
+    """The TLS setup, or None for plain HTTP. One that was asked for and does not work stops the web page, never the
+    fans: it is tried again until it does."""
+    while config.TLS_CERT or config.TLS == "auto":
+        try:
+            cert, key = config.TLS_CERT, config.TLS_KEY
+            if not cert:
+                cert, key, web.CA_FILE = tls.ensure(config.DATA_DIR / "tls", config.TLS_NAMES)
+            web.CERT_PIN = tls.fingerprint(cert)
+            return listen.tls_context(cert, key)
+        except (OSError, RuntimeError, ValueError) as e:
+            log.error("HTTPS cannot start (%s); the fans are looked after all the same, trying again", e)
+            time.sleep(30)
+    return None
 
 
 if __name__ == "__main__":

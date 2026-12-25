@@ -10,15 +10,44 @@ from pathlib import Path
 
 sys.stdout.reconfigure(errors="replace")  # Windows consoles choke on ° and →
 
-VERSION = os.environ.get("APP_VERSION", "dev")
-WEB_PASSWORD = os.environ.get("WEB_PASSWORD", "")
-VIEW_PASSWORD = os.environ.get("VIEW_PASSWORD", "")   # optional read-only account
+
+
+def secret(name, env=os.environ):
+    """A password from the environment, or from the file that <name>_FILE names: a Docker secret, or one of
+    systemd's credentials, which keeps it out of the process's environment."""
+    path = env.get(f"{name}_FILE", "")
+    if not path:
+        return env.get(name, "")
+    if not os.path.isabs(path) and env.get("CREDENTIALS_DIRECTORY"):
+        path = os.path.join(env["CREDENTIALS_DIRECTORY"], path)
+    try:
+        return Path(path).read_text(encoding="utf-8").rstrip("\r\n")
+    except OSError as e:
+        sys.exit(f"ERROR: {name}_FILE: cannot read {path}: {e.strerror}")
+
+
+def installed_version():
+    """APP_VERSION in the image; a VERSION file next to app.py in a native installation."""
+    try:
+        return (Path(__file__).parent.parent / "VERSION").read_text(encoding="utf-8").strip() or "dev"
+    except OSError:
+        return "dev"
+
+
+VERSION = os.environ.get("APP_VERSION") or installed_version()
+WEB_PASSWORD = secret("WEB_PASSWORD")
+VIEW_PASSWORD = secret("VIEW_PASSWORD")   # optional read-only account
 TRUST_PROXY = os.environ.get("TRUST_PROXY", "").lower() in ("1", "true", "yes")  # believe X-Forwarded-For...
 ALLOWED_HOSTS = {h.strip().lower() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()}
 TRUSTED_PROXIES = os.environ.get("TRUSTED_PROXIES", "")  # ...from these addresses/networks (default: loopback, Docker)
 METRICS_TOKEN = os.environ.get("METRICS_TOKEN", "")
 EMBED_TOKEN = os.environ.get("EMBED_TOKEN", "")
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK_URL", "")
+BIND = os.environ.get("BIND", "0.0.0.0")  # noqa: S104 (in a container, the published port decides who reaches it)
+TLS = os.environ.get("TLS", "").lower()            # "auto": HTTPS with a certificate of this installation's own
+TLS_CERT, TLS_KEY = os.environ.get("TLS_CERT", ""), os.environ.get("TLS_KEY", "")  # or with yours
+TLS_NAMES = os.environ.get("TLS_NAMES", "")        # more names and addresses for the "auto" certificate
+SOCKET = os.environ.get("CONTROL_SOCKET", "")      # a local socket for the rack-fan-control command
 PORT = int(os.environ.get("PORT", "8080"))
 INTERVAL = max(5, int(os.environ.get("CHECK_INTERVAL", "15")))
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))

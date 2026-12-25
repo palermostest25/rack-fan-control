@@ -20,6 +20,7 @@
   <nav class="side-servers" id="side-servers" aria-label="Servers"></nav>
   <div class="side-label"><span>Settings</span></div>
   <nav class="side-nav side-settings" aria-label="Settings">
+    <a href="#/systems" data-route="systems">Systems</a>
     <a href="#/alerts" data-route="alerts">Alerts</a>
     <a href="#/prometheus" data-route="prometheus">Prometheus</a>
     <a href="#/grafana" data-route="grafana">Grafana</a>
@@ -287,6 +288,167 @@
   </div>
 
 
+</section>
+
+<!-- ======================================================== a server driven by minimum fan speeds -->
+<section class="view floor" id="v-floor" hidden>
+  <header class="page-head">
+    <div>
+      <div class="crumbs"><a href="#/">Overview</a> / <span id="f-crumb"></span></div>
+      <h1 id="f-name">Server</h1>
+      <p class="lede" id="f-sub"></p>
+    </div>
+    <div class="head-meta">
+      <span class="status-pill" id="f-phase" role="status">Connecting…</span>
+      <span class="mini" id="f-mode" role="group" aria-label="Mode"><button data-fmode="monitor">Monitoring</button><button data-fmode="dry_run">Dry run</button><button data-fmode="control">Control</button></span>
+      <a class="btn" id="f-own" target="_blank" rel="noopener" hidden>Its own page</a>
+      <a class="btn f-act" id="f-edit" href="#/">Edit</a>
+    </div>
+  </header>
+  <div class="alert" id="f-alert" role="alert"><b id="f-alert-title"></b><span id="f-alert-msg"></span></div>
+  <div class="readouts" id="f-read"></div>
+  <div class="f-why"><span class="muted">Why this speed</span> <b id="f-why"></b><ul id="f-links" aria-label="Connection"></ul></div>
+
+  <div class="grid">
+    <section>
+      <div class="hd"><h2>Fans</h2><span class="aside" id="f-via"></span></div>
+      <ul class="fan-bars" id="f-fans"></ul>
+      <p class="hint fan-key"><i class="k1"></i> <span>speed now</span> <i class="k2"></i> <span>confirmed minimum</span> <i class="k3"></i> <span>asked, not confirmed</span></p>
+      <div class="hd f-chart-hd"><h2>History</h2>
+        <div class="aside tabs" id="f-ranges" role="group" aria-label="Time range"><button data-range="900">15 min</button><button data-range="3600" aria-pressed="true">1 h</button><button data-range="10800">3 h</button><button data-range="86400">24 h</button><button data-range="604800">7 d</button></div>
+        <a class="inline-btn csv" id="f-csv" download title="Download this range as a spreadsheet">CSV</a></div>
+      <div class="legend" id="f-legend"></div>
+      <div class="chart-wrap"><svg id="f-chart" class="f-chart" role="img" aria-label="Temperature and fan history chart"></svg><div class="tip" id="f-ctip"></div></div>
+      <details class="f-table" id="f-table"><summary>Show as a table</summary><div class="scroll" id="f-tbody"></div></details>
+    </section>
+
+    <section class="asks">
+      <ul class="f-active" id="f-active" aria-label="In force now" hidden></ul>
+      <div class="ask">
+        <h2><label for="f-tg">Keep under</label></h2>
+        <div class="slider"><input type="range" id="f-tg" step="1"><span class="num"><input type="number" id="f-tg-n" step="1" aria-label="Target temperature"><span class="muted tu">°C</span></span></div>
+        <div class="durs" data-dur="target"></div>
+        <p class="say" id="f-tg-say" role="status"></p>
+        <button class="btn primary f-act" data-ask="target">Apply</button>
+      </div>
+      <div class="ask">
+        <h2><label for="f-bo">More cooling</label></h2>
+        <div class="slider"><input type="range" id="f-bo" min="1" max="60" value="10" step="1"><span class="num"><input type="number" id="f-bo-n" min="1" max="60" value="10" step="1" aria-label="Extra cooling"><span class="muted" id="f-bo-unit">points</span></span></div>
+        <div class="presets"><button type="button" data-points="5">+5</button><button type="button" data-points="10">+10</button><button type="button" data-points="20">+20</button>
+          <select id="f-scope" aria-label="Which fans"></select>
+          <label class="check"><input type="checkbox" id="f-abs"> as a fixed minimum</label></div>
+        <div class="durs" data-dur="boost"></div>
+        <p class="say" id="f-bo-say" role="status"></p>
+        <button class="btn primary f-act" data-ask="boost">Apply</button>
+      </div>
+      <div class="ask">
+        <h2><label for="f-profile">Another profile for a while</label></h2>
+        <select id="f-profile"></select>
+        <div class="durs" data-dur="override"></div>
+        <p class="say" id="f-pr-say" role="status"></p>
+        <button class="btn f-act" data-ask="override">Use it</button>
+      </div>
+      <div class="ask full f-act">
+        <div class="durs" data-dur="full"></div>
+        <button class="btn danger" id="f-full" data-ask="full">Full cooling now</button>
+      </div>
+      <form class="ask f-act" id="f-cmd" autocomplete="off">
+        <h2><label for="f-cmd-text">Or say it</label></h2>
+        <div class="pair"><input id="f-cmd-text" maxlength="160" placeholder="keep CPU under 65 C for 30 minutes" spellcheck="false"><button class="btn">Check</button></div>
+        <p class="say" id="f-cmd-say" role="status"></p>
+        <button type="button" class="btn primary" id="f-cmd-go" hidden>Do it</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="f-tabs" id="f-tabs" role="tablist" aria-label="Settings">
+    <button role="tab" data-tab="profiles">Profiles</button><button role="tab" data-tab="schedule">Schedule</button><button role="tab" data-tab="safety">Protection</button><button role="tab" data-tab="sensors">Sensors</button><button role="tab" data-tab="checks">Checks</button><button role="tab" data-tab="history">Events</button>
+  </div>
+  <div class="f-panel" data-tabpanel="profiles">
+    <div class="f-plist" id="f-plist" role="group" aria-label="Profiles"></div>
+    <div class="f-two">
+      <div>
+        <div id="f-pedit"></div>
+        <div class="actions f-act f-pact"><button class="inline-btn" id="f-pdefault">Make it the default</button><button class="inline-btn" id="f-pclone">Copy</button><button class="inline-btn" id="f-pexport">Export</button>
+          <label class="inline-btn filebtn">Import<input type="file" id="f-pimport" accept="application/json,.json"></label><button class="inline-btn" id="f-pdelete">Delete</button></div>
+      </div>
+      <div>
+        <div class="curve-box"><svg id="f-curve" viewBox="0 0 520 250"></svg><div class="curve-tip" id="f-tip"></div></div>
+        <div class="curve-points" id="f-points" aria-label="Curve points"></div>
+        <p class="help">Drag the points, use the arrow keys, or type below. These are minimums: the server can always run its fans faster on its own.</p>
+      </div>
+    </div>
+  </div>
+  <div class="f-panel" data-tabpanel="schedule" hidden>
+    <p class="help" id="f-next"></p>
+    <div class="f"><label>Schedule<small>Outside these times the default profile runs. When two overlap, the one higher in the list wins</small></label>
+      <div class="mini" id="f-sched-on" role="group" aria-label="Schedule"><button data-on="false">Off</button><button data-on="true">On</button></div></div>
+    <div class="f"><label for="f-tz">Time zone</label><input id="f-tz" class="tz" spellcheck="false" placeholder="Europe/Lisbon"></div>
+    <div class="sched f-schedlist" id="f-sched"></div>
+  </div>
+  <div class="f-panel" data-tabpanel="safety" hidden>
+    <div class="f-two"><div class="fields" id="f-safety"></div>
+      <div><h3>Fan groups</h3><div id="f-groups"></div>
+        <form class="tok-new f-act" id="f-gnew"><input id="f-gname" maxlength="30" placeholder="Name, e.g. CPU side" aria-label="Name of the new group" required><button class="btn">Add</button></form></div></div>
+  </div>
+  <div class="f-panel" data-tabpanel="sensors" hidden><div id="f-sensors"></div></div>
+  <div class="f-panel" data-tabpanel="checks" hidden id="f-checks">
+    <div class="f-two"><ul class="checks" id="f-checklist"></ul><div><div id="f-steps"></div><div id="f-testrows"></div>
+      <details><summary>Fan registers</summary><div id="f-regs"></div></details></div></div>
+  </div>
+  <div class="f-panel" data-tabpanel="history" hidden>
+    <div class="f-two"><div><h3>Events</h3><div class="log-scroll"><table class="log"><tbody id="f-log"></tbody></table></div></div>
+      <div><h3>Earlier settings</h3><table class="log"><tbody id="f-changes"></tbody></table></div></div>
+  </div>
+  <div class="f-save" id="f-save" hidden><span class="state" id="f-save-say" role="status"></span><button class="btn" id="f-discard">Discard</button><button class="btn primary" id="f-apply">Save</button></div>
+</section>
+
+<!-- ======================================================== other systems -->
+<section class="view" id="v-systems" hidden>
+  <header class="page-head"><div>
+    <h1>Systems</h1>
+    <p class="lede">Every machine that runs Fan Control, in one place. Each keeps cooling itself, with its own page, when this one is off.</p>
+  </div></header>
+  <div class="int-grid">
+    <div class="int-main">
+      <section class="int-step">
+        <h2>Connected</h2>
+        <ul class="sys-list" id="sy-list"></ul>
+      </section>
+      <section class="int-step admin-only">
+        <h2>Connect a system</h2>
+        <p>On that system, open Systems and create a dashboard token. Then enter its address and the token here.</p>
+        <form class="form" id="sy-form" autocomplete="off">
+          <label>Address<input name="url" placeholder="https://192.168.1.20:8443" spellcheck="false" required></label>
+          <label>Dashboard token<input name="token" type="password" autocomplete="off" placeholder="fc_…" required></label>
+          <label>Name<input name="name" maxlength="60" placeholder="From the system"></label>
+          <div class="result" id="sy-result" role="status" hidden></div>
+          <div class="form-actions"><button class="btn primary" id="sy-go">Check</button></div>
+        </form>
+      </section>
+    </div>
+    <aside class="int-side">
+      <h2>Dashboard tokens</h2>
+      <p class="hint">For a central dashboard to show and control this system's fans. It never sees accounts, addresses or other tokens.</p>
+      <div class="tokens" data-kind="hub"></div>
+      <h2>Reading tokens</h2>
+      <p class="hint">For programs that only show temperatures, fans and alerts.</p>
+      <div class="tokens" data-kind="thermal"></div>
+      <div class="code"><pre tabindex="0" id="sy-thermal"></pre><button class="copy" data-copy="sy-thermal">Copy</button></div>
+      <p class="hint" id="sy-pin-row" hidden>This system's certificate <code id="sy-pin"></code></p>
+      <p id="sy-ca" hidden><a class="btn" href="/ca.crt" download>Download this system's certificate authority</a></p>
+      <div class="admin-only">
+        <h2>Password</h2>
+        <form class="form" id="pw-form">
+          <label>Account<select name="role"><option value="admin">Admin</option><option value="viewer">Read-only</option></select></label>
+          <label>Your current password<input type="password" name="current" autocomplete="current-password"></label>
+          <label>New password<input type="password" name="next" autocomplete="new-password" minlength="10"></label>
+          <label>Once more<input type="password" name="again" autocomplete="new-password"></label>
+          <div class="form-actions"><button class="btn">Change password</button></div>
+        </form>
+      </div>
+    </aside>
+  </div>
 </section>
 
 <!-- ======================================================== add / edit -->
@@ -717,5 +879,7 @@
 <script src="/static/editor.js"></script>
 <script src="/static/alerts.js"></script>
 <script src="/static/integrations.js"></script>
+<script src="/static/floor.js"></script>
+<script src="/static/systems.js"></script>
 </body>
 </html>

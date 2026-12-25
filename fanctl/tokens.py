@@ -1,6 +1,8 @@
 """Access tokens created in the dashboard: "widget" (the embed page and /api/widget), "metrics"
 (/metrics), both read-only, and "control" (for automations: what a read-only account sees, plus fan
-settings and the hand-over; never BMC accounts, servers, alerts, tokens or backups). Only a SHA-256
+settings and the hand-over; never BMC accounts, servers, alerts, tokens or backups). "sensor" pushes host
+temperatures, "thermal" reads /api/v1/thermal and nothing else, and "hub" lets another Fan Control show and
+control this one's fans (see fleet.py). Only a SHA-256
 of each is stored, so the file cannot hand them out; the token itself is shown once, when it is
 created. EMBED_TOKEN and METRICS_TOKEN still work alongside."""
 
@@ -14,7 +16,7 @@ from . import config
 from .config import DATA_DIR, read_json, write_json
 
 TOKENS_FILE = DATA_DIR / "tokens.json"
-KINDS = ("widget", "metrics", "control", "sensor")
+KINDS = ("widget", "metrics", "control", "sensor", "thermal", "hub")
 lock = threading.Lock()
 _cache = None
 
@@ -77,7 +79,7 @@ def public():
 def create(name, kind):
     name = str(name or "").strip()
     if kind not in KINDS:
-        raise ValueError("kind must be widget, metrics, control or sensor")
+        raise ValueError("kind must be widget, metrics, control, sensor, thermal or hub")
     if not 1 <= len(name) <= 40:
         raise ValueError("give the token a name of 1 to 40 characters")
     token = "fc_" + secrets.token_urlsafe(24)

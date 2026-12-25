@@ -179,7 +179,11 @@ def aggregate(points):
 
     manual = [p["speed"] for p in points if p.get("speed") is not None]
     cpus = [p["cpu"] for p in points if p.get("cpu") is not None]
-    return {"t": points[-1]["t"], "cpu": avg("cpu"), "cpu_max": max(cpus) if cpus else None,
+    extra = {k: avg(k) for k in ("req", "p0", "p1", "p2", "p3") if any(k in p for p in points)}  # floor control
+    for k in ("prof", "alarm"):
+        if any(k in p for p in points):
+            extra[k] = next((p[k] for p in reversed(points) if p.get(k)), None)
+    return {**extra, "t": points[-1]["t"], "cpu": avg("cpu"), "cpu_max": max(cpus) if cpus else None,
             "speed": round(sum(manual) / len(manual)) if len(manual) * 2 > len(points) else None,
             "inlet": avg("inlet"), "exhaust": avg("exhaust"), "rpm": avg("rpm"), "fanpct": avg("fanpct"),
             "watts": avg("watts"), "target": avg("target")}
@@ -272,6 +276,8 @@ def validate_settings(new, current):
 
 
 def speed_text(effective, speed):
+    if effective == "floor":
+        return "not confirmed" if speed is None else f"at least {speed:g}%"
     return {"auto": "automatic", "monitor": "set by the BMC"}.get(effective) or ("—" if speed is None else f"{speed}%")
 
 

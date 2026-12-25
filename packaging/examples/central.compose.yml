@@ -1,0 +1,27 @@
+# The page for every machine. It drives no fan itself: each machine runs its own Fan Control and carries on
+# without this one. Add them on the page, under Systems. Works as an Arcane or Portainer project as it is.
+services:
+  fan-control:
+    image: ghcr.io/palermostest25/rack-fan-control:3
+    container_name: fan-control
+    restart: unless-stopped
+    init: true
+    ports:
+      - "8444:8444"
+    volumes:
+      - ./data:/data                 # mkdir data && chown 1000:1000 data
+    environment:
+      PORT: "8444"
+      TLS: auto                      # https, with a certificate made here
+      TLS_NAMES: "192.168.1.50"      # the addresses and names you open it by, comma separated
+      TZ: Europe/Lisbon
+      WEB_PASSWORD_FILE: /run/secrets/web_password
+    secrets: [web_password]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: {max-size: 10m, max-file: "3"}
+secrets:
+  web_password:
+    file: ./web_password             # one line; owned by uid 1000, mode 600

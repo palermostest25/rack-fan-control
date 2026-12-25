@@ -63,6 +63,8 @@ def metrics(servers):
             add("fanctl_smart_trim_percent", "Correction on top of the learned map.", lbl, sm["trim"])
             add("fanctl_smart_boost", "1 while smart mode boosts the fans ahead of a trip point.", lbl, int(sm["boost"]))
             add("fanctl_smart_map_points", "Load levels smart mode has learned.", lbl, sm["points"])
+        if hasattr(s, "cfg_floor"):
+            floor_metrics(add, s, st, lbl)
         for t in sens.get("temps", []):
             add("fanctl_temperature_celsius", "Temperature sensor reading.",
                 {**lbl, "sensor": t["name"], "entity": t["entity"]}, t["value"])
@@ -70,3 +72,29 @@ def metrics(servers):
             add("fanctl_fan_rpm", "Fan speed in RPM.", {**lbl, "fan": f["name"]}, f["rpm"])
             add("fanctl_fan_percent", "Fan speed in percent, as reported by the BMC.", {**lbl, "fan": f["name"]}, f["pct"])
     return "\n".join(row for rows in out.values() for row in rows) + "\n"
+
+
+PHASES = ("monitoring", "dry run", "active", "testing", "handover", "degraded", "failsafe", "emergency", "reconnecting", "security")
+
+
+def floor_metrics(add, s, st, lbl):
+    """Minimum fan speeds: what is asked for, what is confirmed, what the fans do, and why."""
+    v = s.view()
+    add("fanctl_floor_requested_percent", "Highest minimum fan speed asked for.", lbl, v["requested"])
+    add("fanctl_floor_confirmed_percent", "Highest minimum fan speed known to be in force; absent when not known.", lbl, v["confirmed"])
+    add("fanctl_floor_profile_info", "The profile in force.", {**lbl, "profile": str(v["profile"])}, 1)
+    for p in PHASES:
+        add("fanctl_floor_state", "1 for the state the controller is in.", {**lbl, "state": p}, int(v["phase"] == p))
+    ok = v["links"]
+    add("fanctl_floor_can_write", "1 while a new minimum can be sent.", lbl, int(bool(ok["send"]["ok"])))
+    add("fanctl_floor_last_confirmed_timestamp_seconds", "Unix time a minimum was last confirmed.", lbl, ok["verify"]["t"])
+    add("fanctl_floor_target_celsius", "Temperature the CPU is to stay under.", lbl, (v["target"] or {}).get("celsius"))
+    add("fanctl_floor_writes_total", "Fan commands sent since the start.", lbl, s.gate.count, "counter")
+    for f in v["fans"]:
+        fl = {**lbl, "fan": f["name"]}
+        add("fanctl_floor_fan_requested_percent", "Minimum asked for, per fan.", fl, f["requested"])
+        add("fanctl_floor_fan_minimum_percent", "Confirmed minimum, per fan.", fl, f["minimum"])
+        add("fanctl_floor_fan_duty_percent", "What the fan runs at, per fan.", fl, f["pct"] if f["quality"] == "ok" else None)
+    for r in v["readings"]:
+        add("fanctl_floor_sensor_fresh", "1 for a sensor whose reading counts, 0 for one that is stale, faulty or gone.",
+            {**lbl, "sensor": r["name"], "source": r["source"]}, int(r["quality"] == "ok"))

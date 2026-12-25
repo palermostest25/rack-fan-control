@@ -1,0 +1,57 @@
+# Fan Control: temperatures, fan minimums, web page. Starts without waiting for a network, a guest or storage.
+[Unit]
+Description=Fan Control
+Documentation=https://github.com/palermostest25/rack-fan-control
+After=local-fs.target rack-fan-control-ipmi.socket
+Wants=rack-fan-control-ipmi.socket
+StartLimitIntervalSec=0
+
+[Service]
+User=rack-fan-control
+Group=rack-fan-control
+WorkingDirectory=/opt/rack-fan-control/current
+EnvironmentFile=/etc/rack-fan-control/env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+Environment=DATA_DIR=/var/lib/rack-fan-control CONTROL_SOCKET=/run/rack-fan-control/control.sock
+Environment=IPMI_SOCKET=/run/rack-fan-control-ipmi.sock
+ExecStart=/usr/bin/python3 /opt/rack-fan-control/current/app.py
+Restart=always
+RestartSec=5
+# on stop, only the program hears of it, and has time to give the fans back over its SSH session
+KillMode=mixed
+TimeoutStopSec=70
+
+StateDirectory=rack-fan-control
+StateDirectoryMode=0700
+RuntimeDirectory=rack-fan-control
+RuntimeDirectoryMode=0750
+UMask=0077
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryMax=512M
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

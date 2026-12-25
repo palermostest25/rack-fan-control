@@ -514,7 +514,7 @@ class HTTP(Base):
         st, _, data = self.get("/api/overview")
         ov = json.loads(data)
         self.assertEqual([x["id"] for x in ov["servers"]][:2], ["rack-a", "rack-b"])
-        self.assertEqual({x["kind"] for x in ov["drivers"]}, {"dell", "supermicro", "ilo4-unlocked", "redfish", "ipmi", "demo"})
+        self.assertEqual({x["kind"] for x in ov["drivers"]}, {"dell", "supermicro", "ilo4-floor", "ilo4-unlocked", "redfish", "ipmi", "demo", "demo-floor", "board"})
         self.assertIn("spark", ov["servers"][0])
 
     def test_server_lifecycle(self):
@@ -674,8 +674,8 @@ class Scan(Base):
 
 class Busy(unittest.TestCase):
     def test_a_full_server_answers_503_instead_of_dropping_the_connection(self):
-        import app
-        httpd = app.BoundedServer(("127.0.0.1", 0), web.Handler)
+        from fanctl import listen
+        httpd = listen.BoundedServer(("127.0.0.1", 0), web.Handler)
         httpd.WAIT = 0.2
         httpd.slots = threading.BoundedSemaphore(1)
         httpd.slots.acquire()  # every slot taken by slow requests

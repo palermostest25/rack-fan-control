@@ -3,6 +3,29 @@
 Versions follow [semantic versioning](https://semver.org): a major version (`:2`) never removes a setting
 or changes what an existing one does, so pinning the image to it is safe.
 
+## [3.0.0] - 2026-12-25
+
+Everything 2.x did stays as it was, with its settings. New:
+
+- **Floors: raise the minimum, and nothing else.** For HPE servers with the unlocked iLO 4 2.77, the new type
+  *HPE iLO 4: minimum speeds* never sets a speed, a maximum or a lock. It raises each fan's lowest speed and
+  leaves the iLO's own thermal control running above it, so the iLO can always go faster. Profiles with several
+  temperature curves, schedules, a temperature to keep under, extra cooling for a while, groups of fans.
+- **It only controls what it can prove.** The iLO's SSH key and certificate are pinned, its limits have to read
+  free, the lowest speeds from before are recorded for this start of the iLO, and a test has to pass. When any of
+  that fails it says which, and only monitors.
+- **Motherboard fans** (*This computer's motherboard*): a PC or NAS without a BMC, through the fan curves in its
+  Nuvoton chip. The chip keeps driving the fans; Fan Control only raises the curves' lower points.
+- **One page for every machine.** Each machine runs its own Fan Control with its own page; one of them, or a
+  container anywhere, shows and controls them all (*Systems*). If it goes away, each machine carries on alone.
+- **Native installation** under systemd, for Debian and Proxmox VE: `install.sh`, with questions full screen or
+  line by line, `--check`, `--upgrade`, `--rollback`, `--uninstall`. An upgrade that does not start is undone.
+- **A command, `rack-fan-control`**: status, a full-screen view, and everything the page does.
+- **HTTPS** with `TLS=auto`: a certificate authority of its own, whose certificate can be installed once.
+- **`/api/v1/thermal`**: a small read-only feed for power controllers and wall displays, with its own token.
+- Passwords from files (`WEB_PASSWORD_FILE` and the like), for Docker secrets and systemd credentials.
+- Releases carry the program as a file, with its checksum.
+
 ## [2.13.7] - 2026-11-28
 
 - **A fan that dips no longer speeds the fans up.** A fan under its BMC minimum raised every fan's speed to 5 %

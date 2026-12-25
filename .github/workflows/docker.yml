@@ -25,12 +25,12 @@ jobs:
           for f in web/*.js; do node --check "$f"; done
           node -e '
             const fs = require("fs"), pages = {
-              "index.html": ["util", "i18n", "app", "editor", "alerts", "integrations"],
+              "index.html": ["util", "i18n", "app", "editor", "alerts", "integrations", "floor", "systems"],
               "embed.html": ["util", "i18n", "embed"], "login.html": ["util", "i18n", "login"] };
             for (const [page, files] of Object.entries(pages))
               new Function(files.map(f => fs.readFileSync(`web/${f}.js`, "utf8")).join(";"));'
       - name: Shell (shellcheck)
-        run: shellcheck scripts/fan-guard.sh
+        run: shellcheck install.sh scripts/*.sh packaging/rack-fan-control
       - name: Grafana dashboard is valid JSON
         run: python -m json.tool web/grafana.json > /dev/null
       - name: Prometheus alert rules
@@ -48,6 +48,15 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
 
+  install:
+    # the native installation on a machine with systemd: installs, survives a crash, upgrades, goes back
+    # by itself from a version that does not start, rolls back and uninstalls. No BMC is involved.
+    needs: [lint]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - run: sudo e2e/test_install.sh
+
   container:
     # build the image; prove it starts, serves, controls a demo server, hands the fans back on stop,
     # carries no known fixable vulnerability, and that the pages work in a real browser
@@ -60,7 +69,7 @@ jobs:
         run: |
           mkdir data && sudo chown 1000:1000 data
           docker run -d --name fanctl -p 8080:8080 -v "$PWD/data:/data" \
-            -e WEB_PASSWORD=ci -e VIEW_PASSWORD=view -e SERVER_1_HOST=demo -e CHECK_INTERVAL=5 \
+            -e WEB_PASSWORD=ci -e VIEW_PASSWORD=view -e SERVER_1_HOST=demo -e SERVER_2_HOST=demo -e SERVER_2_DRIVER=demo-floor -e SERVER_2_NAME="Rack 1U" -e CHECK_INTERVAL=5 \
             --read-only --cap-drop ALL --security-opt no-new-privileges:true fanctl:test
       - name: Check it answers
         run: |
@@ -100,7 +109,7 @@ jobs:
         run: docker logs fanctl
 
   image:
-    needs: [container]
+    needs: [container, install]
     # images are only published from main (latest) and version tags
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
@@ -155,4 +164,10 @@ jobs:
           awk -v v="${TAG#v}" '/^## /{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
           # a tag without its CHANGELOG section is a release nobody can read: refuse it
           test -s notes.md || { echo "CHANGELOG.md has no section for ${TAG#v}"; exit 1; }
-          gh release create "$TAG" --title "$TAG" --notes-file notes.md
+          # what install.sh --upgrade --latest downloads, and checks against the checksum
+          mkdir -p dist/rack-fan-control
+          cp -r app.py fanctl web scripts packaging install.sh LICENSE README.md CHANGELOG.md dist/rack-fan-control/
+          echo "${TAG#v}" > dist/rack-fan-control/VERSION
+          tar -C dist --owner=0 --group=0 -czf rack-fan-control.tar.gz rack-fan-control
+          sha256sum rack-fan-control.tar.gz > rack-fan-control.tar.gz.sha256
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md rack-fan-control.tar.gz rack-fan-control.tar.gz.sha256

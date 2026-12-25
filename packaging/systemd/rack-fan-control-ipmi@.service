@@ -1,0 +1,30 @@
+[Unit]
+Description=Fan Control: read this machine's BMC sensors once
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/opt/rack-fan-control/current/scripts/ipmi-read.sh
+StandardInput=null
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=150
+CacheDirectory=rack-fan-control
+CacheDirectoryMode=0700
+LogLevelMax=notice
+
+# root, for the BMC's device and nothing else: no capability, no network, no other device, nothing to write but its cache
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+DevicePolicy=closed
+DeviceAllow=/dev/ipmi0 rw
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

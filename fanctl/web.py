@@ -2,7 +2,6 @@
 
 import csv
 import hashlib
-import hmac
 import io
 import json
 import logging
@@ -13,7 +12,7 @@ import time
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
-from . import config, tokens, updates
+from . import config, fleet, passwords, phrases, thermal, tokens, updates
 from .alerts import (ALERT_KINDS, CHANNELS, SAMPLE, alert_config, build_payload, build_report, post_webhook,
                      public_alert_config, save_alerts, send_channel, validate_alerts, webhook_of)
 from .backup import export_config, import_config
@@ -25,6 +24,8 @@ from .server import (SERVERS, env_servers, registry_lock, save_dashboard_servers
                      validate_server)
 from .widgets import WIDGET_FIELDS, homarr_widget, save_widget_fields, widget_fields, widget_view
 
+CERT_PIN = None  # SHA-256 of the certificate shown over HTTPS
+CA_FILE = None  # the certificate authority of an "auto" HTTPS setup, served at /ca.crt
 KEY = b""  # set by app.main() once the data folder is known to be writable
 # what stands between a mistake and a hot server: only an admin session changes these, never a control token
 PROTECTIONS = ("failsafe_temp", "exhaust_limit", "bmc_thresholds", "threshold_margin", "min_speed", "pcie_cooling")
@@ -35,16 +36,14 @@ from .sessions import (SESSION_LONG, SESSION_SHORT, client_address, failed, make
                        revoke_all, session_key, throttled, valid_token)
 
 
-def same_secret(given, expected):
-    return bool(expected) and hmac.compare_digest(str(given).encode(), expected.encode())
-
-
 # ---------------------------------------------------------------- HTTP
 
 STATIC = {  # allowlist: nothing outside it is ever read from disk
     "style.css": "text/css; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
     "util.js": "text/javascript; charset=utf-8",
+    "floor.js": "text/javascript; charset=utf-8",
+    "systems.js": "text/javascript; charset=utf-8",
     "editor.js": "text/javascript; charset=utf-8",
     "login.js": "text/javascript; charset=utf-8",
     "embed.js": "text/javascript; charset=utf-8",
@@ -97,7 +96,11 @@ def diagnostics(srv):
 #   widget  a session, or a widget token as ?token= or a Bearer header
 #   viewer  any session, admin or read-only, or a control token as a Bearer header
 #   control an admin session, or a control token: the changes automations may make
+#   operate an admin session, or a hub token: everything about a server's fans, for a central dashboard
+#   thermal a session, or a thermal token as a Bearer header
 #   admin   an admin session
+# A hub token also opens viewer and control. A request about a server of another system (fleet.py) goes
+# to that system once this one's own check passed.
 # /metrics checks its own token, since it has a rule of its own (open when nothing is protected).
 
 ROUTES = []  # (method, compiled path pattern, access, function)
@@ -169,9 +172,7 @@ def post_login(h):
     if wait:
         return h.send(429, {"error": f"Too many attempts. Try again in {wait // 60 + 1} min."},
                       headers=[("Retry-After", str(wait))])
-    password = str(h.body.get("password", ""))
-    role = ("admin" if same_secret(password, config.WEB_PASSWORD)
-            else "viewer" if same_secret(password, config.VIEW_PASSWORD) else None)
+    role = passwords.role_of(h.body.get("password", ""))
     if not role:
         failed(address)
         time.sleep(1)
@@ -216,7 +217,9 @@ def get_index(h):
 
 @route("GET", r"/api/overview", "viewer")
 def get_overview(h):
-    return h.send(200, {"servers": [s.summary() for s in list(SERVERS.values())], "role": h.role(),
+    others = [] if h.hub_token() else list(fleet.AGENTS.values())  # an agent answers for itself, not for others
+    return h.send(200, {"servers": [s.summary() for s in list(SERVERS.values())] + [s for a in others for s in a.servers()],
+                        "agents": [a.public() for a in others], "role": h.role() or ("admin" if h.hub_token() else None),
                         "drivers": [d.info() for d in DRIVERS.values()],
                         "auth": bool(config.WEB_PASSWORD), "version": VERSION, "interval": INTERVAL,
                         "update": updates.available(), "alerts": bool(webhook_of(alert_config()))})
@@ -287,8 +290,7 @@ def get_integrations(h):
                         "metrics_open": not config.WEB_PASSWORD and not tokens.any_token("metrics"),
                         "embed_token": tokens.any_token("widget"), "interval": INTERVAL,
                         "tokens": tokens.public(), "role": h.role(),
-                        "env_tokens": {"widget": bool(config.EMBED_TOKEN), "metrics": bool(config.METRICS_TOKEN), "control": False,
-                                       "sensor": False},
+                        "env_tokens": {"widget": bool(config.EMBED_TOKEN), "metrics": bool(config.METRICS_TOKEN)},
                         "widget_fields": widget_fields(), "widget_all": WIDGET_FIELDS,
                         "servers": [{"id": s.id, "name": s.name} for s in list(SERVERS.values())]})
 
@@ -342,12 +344,14 @@ def post_settings(h):
     srv = server_or_404(h)
     if srv is None:
         return None
+    if hasattr(srv, "cfg_floor"):
+        return h.send(409, {"error": "this server is driven by minimum fan speeds: use /api/floor"})
     current = srv.settings()
     try:
         s = validate_settings(h.body, current)
     except (ValueError, TypeError) as e:
         return h.send(400, {"error": str(e)})
-    if h.role() != "admin":  # a control token: the protections stay as an admin set them
+    if h.role() != "admin" and not h.hub_token():  # a control token: the protections stay as an admin set them
         touched = [k for k in PROTECTIONS if s[k] != current[k]]
         if touched:
             return h.send(403, {"error": f"a control token cannot change {', '.join(touched)}; an admin can"})
@@ -589,7 +593,7 @@ def get_sel(h):
     return h.send(200, sel)
 
 
-@route("POST", r"/api/sel/clear", "admin")
+@route("POST", r"/api/sel/clear", "operate")
 def post_sel_clear(h):
     srv = server_or_404(h)
     if srv is None:
@@ -603,11 +607,13 @@ def post_sel_clear(h):
     return h.send(200, {"ok": True})
 
 
-@route("POST", r"/api/calibrate", "admin")
+@route("POST", r"/api/calibrate", "operate")
 def post_calibrate(h):
     srv = server_or_404(h)
     if srv is None:
         return None
+    if hasattr(srv, "cfg_floor"):
+        return h.send(409, {"error": "minimum fan speeds need no calibration"})
     if h.body.get("action") == "stop":
         with srv.lock:
             if srv.calibrating():
@@ -662,7 +668,7 @@ def get_bmc_profile(h):
         return h.send(404, {"error": str(e)})
 
 
-@route("POST", r"/api/bmc-profile", "admin")
+@route("POST", r"/api/bmc-profile", "operate")
 def post_bmc_profile(h):
     srv = server_or_404(h)
     if srv is None:
@@ -680,13 +686,208 @@ def post_bmc_profile(h):
     return h.send(200, srv.driver.bmc_profile())
 
 
-@route("POST", r"/api/smart/forget", "admin")
+@route("POST", r"/api/smart/forget", "operate")
 def post_smart_forget(h):
     srv = server_or_404(h)
     if srv is None:
         return None
     srv.forget_learned(h.who())
     return h.send(200, {"ok": True})
+
+
+# ---- minimum fan speeds (floorserver.py)
+
+FLOOR_BODY = 200_000  # a configuration with every profile is larger than other requests
+
+
+def floor_or_404(h):
+    srv = server_or_404(h)
+    if srv is not None and not hasattr(srv, "cfg_floor"):
+        h.send(404, {"error": "this server is not driven by minimum fan speeds"})
+        return None
+    return srv
+
+
+def floor_route(path):
+    """A change to a server's floors: admin or hub, a JSON object in, the new view out, refusals as 400."""
+    def register(fn):
+        @route("POST", path, "operate")
+        def run(h):
+            srv = floor_or_404(h)
+            if srv is None:
+                return None
+            if srv.seen_request(h.body.pop("id", None)):
+                return h.send(200, srv.view())  # the same click twice: done already
+            before = srv.decision
+            try:
+                extra = fn(h, srv)
+            except (ValueError, TypeError, KeyError, AttributeError) as e:
+                return h.send(400, {"error": str(e) if isinstance(e, ValueError) else f"not readable: {e!r}"})
+            except DriverError as e:
+                return h.send(503, {"error": str(e)})
+            for _ in range(20):  # the answer shows what the change led to, not what was before it
+                if srv.decision is not before or not srv.wake.is_set() and extra is not None:
+                    break
+                time.sleep(0.05)
+            return h.send(200, {**srv.view(), **({"result": extra} if extra is not None else {})})
+        return run
+    return register
+
+
+@route("GET", r"/api/floor", "viewer")
+def get_floor(h):
+    srv = floor_or_404(h)
+    return None if srv is None else h.send(200, srv.view())
+
+
+@floor_route(r"/api/floor/config")
+def post_floor_config(h, srv):
+    srv.save_config({k: v for k, v in h.body.items() if k != "mode"}, h.who())
+
+
+@floor_route(r"/api/floor/undo")
+def post_floor_undo(h, srv):
+    srv.undo(h.body.get("t"), h.who())
+
+
+@floor_route(r"/api/floor/mode")
+def post_floor_mode(h, srv):
+    return srv.set_mode(h.body.get("mode"), h.who())
+
+
+@floor_route(r"/api/floor/ask")
+def post_floor_ask(h, srv):
+    srv.ask(h.body.get("key"), h.body, h.who())
+
+
+@floor_route(r"/api/floor/extend")
+def post_floor_extend(h, srv):
+    srv.extend(h.body.get("key"), h.body.get("minutes"), h.who())
+
+
+@floor_route(r"/api/floor/cancel")
+def post_floor_cancel(h, srv):
+    keys = h.body.get("keys")
+    if not isinstance(keys, list):
+        raise ValueError("say what to cancel")
+    srv.cancel([k for k in srv.TIMED if k in keys], h.who())
+
+
+@floor_route(r"/api/floor/test")
+def post_floor_test(h, srv):
+    srv.start_test(h.body.get("points", 4), h.who())
+
+
+@floor_route(r"/api/floor/accept-baseline")
+def post_floor_accept_baseline(h, srv):
+    srv.accept_baseline(h.who())
+
+
+@floor_route(r"/api/floor/pins")
+def post_floor_pins(h, srv):
+    if h.body.get("accept"):
+        return srv.accept_pins(h.body.get("ssh"), h.body.get("tls"), h.who())
+    return srv.look_at_pins()
+
+
+@floor_route(r"/api/floor/reset-ilo")
+def post_floor_reset_ilo(h, srv):
+    if h.body.get("confirm") != "RESET ILO":
+        raise ValueError("type RESET ILO to confirm; the server keeps running, its iLO is gone for a minute or two")
+    srv.reset_ilo(h.who())
+
+
+@route("POST", r"/api/floor/preview", "viewer")
+def post_floor_preview(h):
+    """What a request, a sentence or an edited configuration would ask for now. Changes nothing."""
+    srv = floor_or_404(h)
+    if srv is None:
+        return None
+    try:
+        if h.body.get("phrase") is not None:
+            said = phrases.parse(h.body["phrase"], srv.cfg_floor)
+            if said["action"] == "cancel":
+                names = [srv.describe(k, srv.runtime[k]) for k in said["keys"] if k in srv.runtime]
+                return h.send(200, {**said, "text": "Cancel: " + ", ".join(names) if names else "Nothing to cancel", "warnings": []})
+            return h.send(200, {**said, **srv.preview(said["key"], said["body"])})
+        return h.send(200, srv.preview(h.body.get("key"), h.body, h.body.get("config")))
+    except (ValueError, TypeError, KeyError, AttributeError) as e:
+        return h.send(400, {"error": str(e) if isinstance(e, ValueError) else f"not readable: {e!r}"})
+
+
+@route("GET", r"/api/v1/thermal", "thermal")
+def get_thermal(h):
+    """The thermal snapshot for other programs (thermal.py), of one server or all."""
+    others = [] if h.hub_token() else [s for a in list(fleet.AGENTS.values()) for s in a.snapshot()]
+    servers, sid = list(SERVERS.values()), h.query.get("server", [""])[0]
+    if sid:
+        servers, others = [s for s in servers if s.id == sid], [s for s in others if s["id"] == sid]
+        if not servers and not others:
+            return h.send(404, {"error": "unknown server"})
+    return h.send(200, thermal.snapshot(servers, others))
+
+
+# ---- other systems (fleet.py)
+
+@route("GET", r"/api/systems", "viewer")
+def get_systems(h):
+    return h.send(200, {"systems": [a.public() for a in list(fleet.AGENTS.values())], "ca": CA_FILE is not None, "tls": bool(CERT_PIN), "fingerprint": CERT_PIN})
+
+
+@route("POST", r"/api/systems/look", "admin")
+def post_systems_look(h):
+    try:
+        return h.send(200, fleet.look(h.body.get("url")))
+    except ValueError as e:
+        return h.send(400, {"error": str(e)})
+
+
+@route("POST", r"/api/systems", "admin")
+def post_systems(h):
+    try:
+        a = fleet.add(h.body.get("name"), h.body.get("url"), h.body.get("token"), h.body.get("pin"))
+    except ValueError as e:
+        return h.send(400, {"error": str(e)})
+    log.info("system %s added by %s", a.name, h.who())
+    return h.send(201, a.public())
+
+
+@route("POST", r"/api/systems/([a-z0-9-]+)/delete", "admin")
+def post_systems_delete(h, aid):
+    try:
+        fleet.remove(aid)
+    except ValueError as e:
+        return h.send(404, {"error": str(e)})
+    log.info("system %s removed by %s", aid, h.who())
+    return h.send(200, {"ok": True})
+
+
+@route("POST", r"/api/password", "admin")
+def post_password(h):
+    """Change a dashboard password. The admin's own is asked for again, except on the local socket."""
+    global KEY
+    if config.WEB_PASSWORD and not h.local():
+        address = h.client()
+        wait = throttled(address)
+        if wait:
+            return h.send(429, {"error": f"Too many attempts. Try again in {wait // 60 + 1} min."})
+        if passwords.role_of(h.body.get("current", "")) != "admin":
+            failed(address)
+            return h.send(403, {"error": "the current admin password is not right"})
+    try:
+        passwords.change(h.body.get("role", "admin"), h.body.get("password"))
+    except ValueError as e:
+        return h.send(400, {"error": str(e)})
+    KEY = session_key()  # everyone is signed out, but for whoever changed it
+    log.info("%s password changed by %s", h.body.get("role", "admin"), h.who())
+    return h.send(200, {"ok": True}, headers=[] if h.local() else [h.set_session(make_token(KEY, SESSION_SHORT, "admin"), None)])
+
+
+@route("GET", r"/ca\.crt", "public")
+def get_ca(h):
+    if CA_FILE is None:
+        return h.send(404, {"error": "not found"})
+    return h.send(200, CA_FILE.read_bytes(), "application/x-x509-ca-cert", headers=[("Content-Disposition", 'attachment; filename="fan-control-ca.crt"')])
 
 
 # ---------------------------------------------------------------- HTTP handler
@@ -725,9 +926,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def role(self):
         """"admin", "viewer" or None for the person behind this request."""
+        if self.local():
+            return "admin"
         if not config.WEB_PASSWORD:
             return "admin"
         return valid_token(KEY, self.cookie("session"))
+
+    def local(self):
+        """On the local socket: its file permissions already decided who that is."""
+        return getattr(self.server, "local", False)
+
+    def server_tls(self):
+        return getattr(self.server, "context", None)
+
+    def hub_token(self):
+        """The name of the hub token this request carries: a central dashboard acting for one of its people."""
+        return self.control_token("hub")
 
     def authed(self, widget=False):
         """A session of any role; with widget, a widget token also counts (?token= or Bearer: dashboards
@@ -747,6 +961,12 @@ class Handler(BaseHTTPRequestHandler):
         return tokens.name_of(bearer.removeprefix("Bearer "), kind) if bearer.startswith("Bearer ") else None
 
     def who(self):
+        if self.local():
+            return "the local command line"
+        hub = None if self.role() else self.hub_token()
+        if hub:  # who it was there, as that dashboard says
+            person = "".join(c for c in self.headers.get("X-Fan-Control-User", "") if c.isprintable())[:80]
+            return f'{person or "someone"} on "{hub}"'
         token = None if self.role() else self.control_token() or self.control_token("sensor")
         return f'token "{token}" at {self.client()}' if token else f"{self.role()} at {self.client()}"
 
@@ -786,7 +1006,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(303, headers=[("Location", to)])
 
     def set_session(self, value, max_age):
-        secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+        secure = "; Secure" if self.server_tls() or self.headers.get("X-Forwarded-Proto") == "https" else ""
         age = f"; Max-Age={max_age}" if max_age is not None else ""
         return ("Set-Cookie", f"session={value}; Path=/; HttpOnly; SameSite=Strict{secure}{age}")
 
@@ -803,7 +1023,7 @@ class Handler(BaseHTTPRequestHandler):
         admin (DNS rebinding). So the Host must be an address, localhost, a name without dots or under
         .local/.lan/.home/.internal/.home.arpa, or one listed in ALLOWED_HOSTS. With a password the
         session cookie, which such a page never has, does the job."""
-        if config.WEB_PASSWORD:
+        if config.WEB_PASSWORD or self.local():
             return True
         import ipaddress
         host = (self.headers.get("Host") or "").lower()
@@ -828,13 +1048,17 @@ class Handler(BaseHTTPRequestHandler):
                 if self.route == "/embed":
                     return self.send(401, b"Sign in, or add ?token= with a widget token", "text/plain; charset=utf-8", frame=True)
                 return self.send(401, {"error": "sign in, or send a widget token as a Bearer token or ?token="})
-            by_token = access in ("viewer", "control") and not self.role() and self.control_token()
-            if access in ("viewer", "control", "admin") and not self.authed() and not by_token:
+            by_token = access in ("viewer", "control") and not self.role() and self.control_token() \
+                or access in ("viewer", "control", "operate", "thermal") and not self.role() and self.hub_token() \
+                or access == "thermal" and not self.role() and self.control_token("thermal")
+            if access in ("viewer", "control", "operate", "thermal", "admin") and not self.authed() and not by_token:
                 return self.redirect("/login") if (method, self.route) == ("GET", "/") else \
                     self.send(401, {"error": "sign in required"})
-            if access in ("control", "admin") and self.role() != "admin" and not by_token:
+            if access in ("control", "operate", "admin") and self.role() != "admin" and not by_token:
                 return self.send(403, {"error": "this account can only look"})
             try:
+                if access in ("viewer", "control", "operate") and "~" in self.query.get("server", [""])[0]:
+                    return fleet.forward(self, method)
                 return fn(self, *match.groups())
             except Exception as e:
                 # an answer, never a dropped connection: behind a reverse proxy that shows up as an
@@ -858,8 +1082,10 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             return self.send(400, {"error": "bad Content-Length"})
-        big = self.route == "/api/import" and self.role() == "admin"  # backups can be large; only an admin sends one
-        if not 0 <= length <= (1_000_000 if big else 10000):
+        big = 1_000_000 if self.route == "/api/import" and self.role() == "admin" else 0  # backups can be large; only an admin sends one
+        if self.route in ("/api/floor/config", "/api/floor/preview") and (self.role() or self.hub_token()):
+            big = FLOOR_BODY
+        if not 0 <= length <= (big or 10000):
             return self.send(413, {"error": "request too large"})
         # read before any refusal: closing a socket with unread data resets the connection, which a
         # reverse proxy reports as 502 instead of passing the refusal on

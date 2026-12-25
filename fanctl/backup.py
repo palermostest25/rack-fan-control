@@ -30,6 +30,9 @@ def export_config(secrets_too=False):
             "with_secrets": secrets_too, "servers": servers,
             "settings": {s.id: s.settings() for s in list(SERVERS.values())}, "alerts": alerts_cfg,
             "widget": {"fields": widget_fields()},
+            # minimum fan speeds: profiles, schedule and limits; never the mode, which each machine's own checks decide
+            "floor": {s.id: {k: v for k, v in s.cfg_floor.items() if k not in ("mode", "host_uuid", "local_host")}
+                      for s in list(SERVERS.values()) if hasattr(s, "cfg_floor")},
             # what smart mode learned: days of steady running that should survive a move to another machine
             "smart": {s.id: dict(s.learned) for s in list(SERVERS.values()) if s.learned},
             # the calibration tells what each speed should give: the check that the fans follow uses it
@@ -62,13 +65,21 @@ def import_config(data, who="import"):
         save_dashboard_servers()
     for sid, settings in (data.get("settings") or {}).items():
         srv = SERVERS.get(sid)
-        if not srv:
+        if not srv or hasattr(srv, "cfg_floor"):
             continue
         try:
             srv.save_settings(validate_settings(settings, srv.settings()), f"{who} (backup)")
             report["updated"].append(srv.name)
         except (ValueError, TypeError) as e:
             report["skipped"].append(f"{srv.name} settings: {e}")
+    for sid, cfg in (data.get("floor") or {}).items():
+        srv = SERVERS.get(sid)
+        if srv and hasattr(srv, "cfg_floor") and isinstance(cfg, dict):
+            try:
+                srv.save_config({k: v for k, v in cfg.items() if k not in ("mode", "host_uuid", "local_host")}, f"{who} (backup)")
+                report["updated"].append(srv.name)
+            except ValueError as e:
+                report["skipped"].append(f"{srv.name} minimum fan speeds: {e}")
     if isinstance(data.get("alerts"), dict):
         try:
             save_alerts(validate_alerts(data["alerts"], alert_config()))

@@ -11,7 +11,7 @@ from collections import deque
 
 from .alerts import alert_config, notify
 from .config import (DATA_DIR, HISTORY_SECONDS, INTERVAL, LONG_BUCKET, LONG_SECONDS, SAVE_EVERY, STALL_SECONDS, read_json,
-                     write_json)
+                     secret, write_json)
 from .control import (DEFAULT_SETTINGS, aggregate, apply_schedule, curve_speed, decide, failed_fans, learned_curve,
                       quiet_cap, ramped, smart_step, speed_text, validate_learned, validate_settings)
 from .drivers import DRIVERS, HOST_RE, DemoDriver, DriverError, RedfishDriver
@@ -985,11 +985,15 @@ class Server:
             self.wake.wait(self.CALIB_EVERY if self.calibrating() else INTERVAL)
             self.wake.clear()
 
+    def files(self):
+        """Files of its own a kind of controller keeps, deleted with the server."""
+        return []
+
     def info(self):
         """Server description for the browser. Never includes the password."""
         d = self.driver
         return {"id": self.id, "name": self.name, "host": self.host, "driver": d.kind, "driver_label": d.label,
-                "vendor": d.vendor, "control": d.control, "pcie": d.pcie, "experimental": d.experimental,
+                "vendor": d.vendor, "control": d.control, "semantics": d.semantics, "pcie": d.pcie, "experimental": d.experimental,
                 "monitor_reason": d.monitor_reason, "source": self.cfg.get("source", "dashboard")}
 
     def summary(self):
@@ -1088,7 +1092,7 @@ def env_servers(env=os.environ):
         taken.add(sid)
         out.append({"id": sid, "name": name, "driver": driver, "host": "" if driver == "demo" else host,
                     "username": env.get(f"{prefix}USERNAME", "root"),
-                    "password": env.get(f"{prefix}PASSWORD", "calvin"),
+                    "password": secret(f"{prefix}PASSWORD", env) or "calvin",
                     "verify_tls": env.get(f"{prefix}VERIFY_TLS", "").lower() in ("1", "true", "yes"),
                     "ipmi_cipher": int(env[f"{prefix}IPMI_CIPHER"]) if env.get(f"{prefix}IPMI_CIPHER", "").isdigit() else None,
                     "source": "environment", "legacy": legacy})
@@ -1107,8 +1111,16 @@ def save_dashboard_servers():
     write_json(SERVERS_FILE, rows, private=True)  # holds BMC passwords
 
 
+def make(cfg):
+    """The controller for a server: one that sets speeds, or one that only ever raises minimums."""
+    if getattr(DRIVERS[cfg["driver"]], "semantics", "") == "minimum_floor":
+        from . import floorserver
+        return {"demo-floor": floordemo.DemoFloorServer, "board": boardserver.BoardFloorServer}.get(cfg["driver"], floorserver.FloorServer)(cfg)
+    return Server(cfg)
+
+
 def start(cfg):
-    srv = Server(cfg)
+    srv = make(cfg)
     SERVERS[srv.id] = srv
     srv.start()
     return srv
@@ -1126,7 +1138,7 @@ def stop(srv, forget=False):
     srv.save_history()
     SERVERS.pop(srv.id, None)
     if forget:
-        for f in (srv.settings_file, srv.history_file, srv.smart_file, srv.calib_file, srv.handed_file, srv.changes_file):
+        for f in (srv.settings_file, srv.history_file, srv.smart_file, srv.calib_file, srv.handed_file, srv.changes_file, *srv.files()):
             try:
                 f.unlink()
             except OSError:
@@ -1192,4 +1204,7 @@ def load_registry():
             cfg["id"] = unique_id(cfg["id"], taken)
         taken.add(cfg["id"])
         cfg.setdefault("source", "dashboard")
-        SERVERS[cfg["id"]] = Server(cfg)
+        SERVERS[cfg["id"]] = make(cfg)
+
+
+from . import boardserver, floordemo  # noqa: E402  (they add their drivers to DRIVERS, and build on Server above)

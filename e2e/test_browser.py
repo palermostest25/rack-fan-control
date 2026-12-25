@@ -71,9 +71,26 @@ class Browser(unittest.TestCase):
         self.assertTrue(page.is_visible("#chart"))
         self.axe(page, "the server page")
 
+    def test_a_server_driven_by_minimums(self):
+        """The floors page of the second demo server: every tab, and a request made and cancelled."""
+        for size in ({"width": 1400, "height": 900}, {"width": 390, "height": 800}):
+            with self.subTest(width=size["width"]):
+                page = self.page(viewport=size)
+                page.goto(f"{URL}/#/server/rack-1u")
+                page.wait_for_selector("#f-fans .fan")
+                for tab in page.locator("#v-floor [data-tab]").all():
+                    tab.click()
+                    self.axe(page, f"floors, {tab.inner_text()}")
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                page.click("[data-ask=full]")
+                page.wait_for_function("fl.runtime.full")
+                self.assertEqual(page.evaluate("fl.confirmed"), None)  # monitoring: decided, never sent
+                page.click("[data-cancel='*']")
+                page.wait_for_function("!fl.runtime.full")
+
     def test_every_page_loads_cleanly(self):
         page = self.page()
-        for view in ("alerts", "prometheus", "grafana", "homarr", "automation", "backup", "add"):
+        for view in ("alerts", "prometheus", "grafana", "homarr", "automation", "backup", "systems", "add"):
             with self.subTest(view=view):
                 page.goto(f"{URL}/#/{view}")
                 page.wait_for_selector(f"#v-{'edit' if view == 'add' else view}:not([hidden])")

@@ -1,0 +1,3 @@
+#!/bin/sh
+# The rack-fan-control command. See: rack-fan-control --help
+exec /usr/bin/env PYTHONDONTWRITEBYTECODE=1 python3 /opt/rack-fan-control/current/fanctl/cli.py "$@"

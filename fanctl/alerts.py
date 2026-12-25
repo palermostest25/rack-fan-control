@@ -40,6 +40,11 @@ ALERT_KINDS = {
     "started":          ("info",  "{server}: controller started",  "Watching {host} every {interval} s."),
     "calibration":      ("info",  "{server}: fan calibration {status}", "{result}"),
     "handover":         ("info",  "{server}: fans {handover}",     "{detail}"),
+    "floor_failsafe":   ("error", "{server}: fans raised",         "{detail}"),
+    "control_lost":     ("error", "{server}: fan minimums not confirmed", "{detail}"),
+    "ilo_reset":        ("warn",  "{server}: iLO restarted",       "{detail}"),
+    "target_unmet":     ("warn",  "{server}: target not reached",  "{detail}"),
+    "sensor_hot":       ("warn",  "{server}: sensor over your limit", "{detail}"),
     "report":           ("info",  "{server}: status",              "{model} · last {period}"),
 }
 REPORT_PLACEHOLDERS = ("period", "cpu_min", "cpu_avg", "cpu_max", "speed_avg", "power_avg", "dell_pct")
@@ -557,19 +562,63 @@ def notify(server, kind, **values):
     values = {**base, **values}
 
     def send():
-        if url:
+        for c in (["discord"] if url else []) + chans:  # one failing channel never stops the others
             try:
-                post_webhook(url, build_payload(cfg, kind, values))
+                post(cfg, url, c, kind, values)
                 SENT["sent"] += 1
             except Exception as e:
-                log.error("Discord alert failed: %s", e, extra={"server": server.id})
+                log.error("%s alert failed: %s", "Discord" if c == "discord" else c, e, extra={"server": server.id})
                 SENT["failed"] += 1
-        for c in chans:  # one failing channel never stops the others
-            try:
-                send_channel(cfg, c, kind, values)
-                SENT["sent"] += 1
-            except Exception as e:
-                log.error("%s alert failed: %s", c, e, extra={"server": server.id})
-                SENT["failed"] += 1
+                if isinstance(e, OSError) and not isinstance(e, urllib.error.HTTPError):  # no network: keep it for later
+                    with alert_lock:
+                        waiting.pop((c, server.id, kind), None)
+                        waiting[(c, server.id, kind)] = (now, values)  # the newest of each kind
+                        while len(waiting) > WAITING_MAX:
+                            del waiting[next(iter(waiting))]
 
     threading.Thread(target=send, daemon=True).start()
+
+
+# ---- alerts that found no network: the last of each kind per server is sent when there is one again
+
+WAITING_MAX = 40
+WAITING_AGE = 24 * 3600
+waiting = {}  # (channel, server id, kind) -> (when, values)
+
+
+def post(cfg, url, channel, kind, values, note=""):
+    if channel == "discord":
+        payload = build_payload(cfg, kind, values)
+        if note:
+            payload["embeds"][0]["title"] = (note + payload["embeds"][0]["title"])[:256]
+        post_webhook(url, payload)
+    else:
+        send_channel(cfg, channel, kind, values, note)
+
+
+def retry_waiting():
+    """One attempt at what waits, oldest first; the first failure ends it."""
+    with alert_lock:
+        rows = list(waiting.items())
+    cfg = alert_config()
+    for key, (when, values) in rows:
+        channel, _, kind = key
+        url = webhook_of(cfg)
+        if time.time() - when < WAITING_AGE and (url if channel == "discord" else channel in channels_of(cfg)):
+            try:
+                post(cfg, url, channel, kind, values, f"[from {time.strftime('%H:%M', time.localtime(when))}] ")
+                SENT["sent"] += 1
+            except urllib.error.HTTPError as e:
+                log.error("a delayed alert was refused: %s", e)
+            except Exception:
+                return
+        with alert_lock:
+            if waiting.get(key, (None,))[0] == when:
+                del waiting[key]
+
+
+def retry_loop():
+    while True:
+        time.sleep(60)
+        if waiting:
+            retry_waiting()

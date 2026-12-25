@@ -1,0 +1,15 @@
+# Each connection runs one fixed, read-only look at this machine's BMC sensors and gets its output.
+[Unit]
+Description=Fan Control: read this machine's BMC sensors
+
+[Socket]
+ListenStream=/run/rack-fan-control-ipmi.sock
+SocketUser=root
+SocketGroup=rack-fan-control
+SocketMode=0660
+Accept=yes
+MaxConnections=3
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

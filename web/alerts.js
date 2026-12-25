@@ -9,6 +9,8 @@ const KIND_NAMES = {
   controller_error: "Controller error", failsafe_long: "Failsafe lasting", fan_failed: "Fan failed",
   ignored: "Fan commands ignored", inlet_hot: "Room running hot", settings_changed: "Settings changed", started: "Controller started",
   calibration: "Fan calibration", handover: "Handed to the BMC", report: "Status report",
+  floor_failsafe: "Fans raised for safety", control_lost: "Fan control not confirmed", ilo_reset: "iLO restarted",
+  target_unmet: "Target out of reach", sensor_hot: "Sensor over its alert",
 };
 const LEVEL_NAMES = { error: "Error", warn: "Warning", ok: "Resolved", info: "Info" };
 const SAMPLE = {

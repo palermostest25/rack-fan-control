@@ -10,7 +10,7 @@ import urllib.request
 
 from .config import VERSION
 
-RELEASES = "https://api.github.com/repos/ST-DEVPT/rack-fan-control/releases/latest"
+RELEASES = "https://api.github.com/repos/palermostest25/rack-fan-control/releases/latest"
 ENABLED = os.environ.get("UPDATE_CHECK", "true").lower() not in ("0", "false", "no")
 latest = {}  # {"version": "2.3.0", "url": "https://github.com/..."} once known
 

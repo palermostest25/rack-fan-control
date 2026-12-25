@@ -24,6 +24,8 @@ const METRICS = [
   ["fanctl_failsafe_trips_total", "Times the failsafe took over (counter)"],
   ["fanctl_fan_failed", "1 for a failed fan (+ fan)"],
   ["fanctl_alerts_sent_total", "Alerts sent, all channels (counter)"],
+  ["fanctl_floor_requested_percent", "Highest minimum speed asked for"],
+  ["fanctl_floor_confirmed_percent", "Highest minimum speed confirmed"],
   ["fanctl_smart_target_celsius", "Smart mode: target of the sensor it follows (+ sensor)"],
   ["fanctl_smart_predicted_celsius", "Smart mode: where that temperature is heading (+ sensor)"],
   ["fanctl_smart_learned_speed_percent", "Smart mode: speed learned for the current load"],
@@ -152,13 +154,14 @@ $("#sign-out-all").onclick = async () => {
 
 // ---------------------------------------------------------------- tokens
 // Created here, stored as a hash, shown once. EMBED_TOKEN / METRICS_TOKEN from the environment are listed too.
+const tokensChanged = () => route.view === "systems" ? renderSystems() : renderIntegration(route.view);
 const fresh = {};  // kind -> the token just created, until the page changes
 function renderTokens(kind) {
   const box = $(`.tokens[data-kind="${kind}"]`), admin = integ.role === "admin";
   const rows = integ.tokens.filter(t => t.kind === kind);
   const when = t => t ? new Date(t * 1000).toLocaleDateString() : translate("never");
   box.innerHTML = `
-    ${admin ? `<form class="tok-new"><input name="name" maxlength="40" placeholder="${translate({ widget: "Name, e.g. Homarr", metrics: "Name, e.g. Prometheus", control: "Name, e.g. Home Assistant", sensor: "Name, e.g. GPU host" }[kind])}"
+    ${admin ? `<form class="tok-new"><input name="name" maxlength="40" placeholder="${translate({ widget: "Name, e.g. Homarr", metrics: "Name, e.g. Prometheus", control: "Name, e.g. Home Assistant", sensor: "Name, e.g. GPU host", hub: "Name, e.g. Central dashboard", thermal: "Name, e.g. Status wall" }[kind])}"
       aria-label="${translate("Token name")}" required><button class="btn">${translate("Create")}</button></form>` : ""}
     ${fresh[kind] ? `<div class="code"><pre id="tok-${kind}">${esc(fresh[kind])}</pre><button class="copy" data-copy="tok-${kind}">Copy</button></div>
       <p class="hint">${translate("Copy it now: only a hash of it is kept, so it is not shown again.")}</p>` : ""}
@@ -174,14 +177,14 @@ function renderTokens(kind) {
     if (!r.ok) return toast(await failure(r), true);
     const d = await r.json();
     fresh[kind] = d.token;
-    await renderIntegration(route.view);
+    await tokensChanged();
   };
   box.querySelectorAll("[data-revoke]").forEach(b => b.onclick = async () => {
     if (!confirm(translate(`Revoke ${b.dataset.name}? Whatever uses it stops working.`))) return;
     const r = await api("/api/tokens/revoke", { id: b.dataset.revoke });
     if (!r.ok) return toast(await failure(r), true);
     toast("Token revoked");
-    await renderIntegration(route.view);
+    await tokensChanged();
   });
 }
 

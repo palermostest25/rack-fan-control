@@ -2,4 +2,5 @@
 !app.py
 !fanctl
 !web
+!scripts/askpass.sh
 fanctl/__pycache__

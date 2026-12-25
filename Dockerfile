@@ -2,6 +2,7 @@
 FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 
 # ipmitool: Dell, Supermicro and generic IPMI. openssh-client + sshpass: HPE iLO 4 with unlocked firmware.
+# openssl: makes the page's own certificate when TLS=auto.
 # tzdata: quiet hours follow the TZ variable.
 # pip and setuptools only install packages, and Fan Control installs none: they go, with the libraries
 # they bundle (urllib3, msgpack...) and whatever vulnerabilities those carry.
@@ -10,7 +11,7 @@ FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15d
 RUN python -m pip uninstall -y pip setuptools wheel; \
     rm -rf /usr/local/lib/python3*/ensurepip /root/.cache; \
     apk upgrade --no-cache \
- && apk add --no-cache ipmitool openssh-client sshpass tzdata \
+ && apk add --no-cache ipmitool openssh-client openssl sshpass tzdata \
  && adduser -D -H -u 1000 app \
  && mkdir /data && chown app:app /data
 
@@ -18,6 +19,7 @@ WORKDIR /app
 COPY app.py ./
 COPY fanctl ./fanctl
 COPY web ./web
+COPY scripts/askpass.sh ./scripts/
 
 ARG VERSION=dev
 ENV APP_VERSION=$VERSION DATA_DIR=/data PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1

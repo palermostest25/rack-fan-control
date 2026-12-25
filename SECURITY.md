@@ -3,7 +3,7 @@
 ## Reporting
 
 Please report vulnerabilities privately through GitHub's
-[security advisories](https://github.com/ST-DEVPT/rack-fan-control/security/advisories/new),
+[security advisories](https://github.com/palermostest25/rack-fan-control/security/advisories/new),
 not in public issues.
 
 ## Design
