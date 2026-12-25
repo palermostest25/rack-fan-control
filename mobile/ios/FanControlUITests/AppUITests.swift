@@ -48,7 +48,12 @@ final class AppUITests: XCTestCase {
         see(rack)
         shot("2-overview")
         let no = app.buttons["Not Now"]  // the phone offers to keep the password
-        if no.waitForExistence(timeout: 8) { no.tap() }
+        if no.waitForExistence(timeout: 10) {
+            for _ in 0..<5 where no.exists {  // a tap while it still slides in is lost
+                sleep(2)
+                if no.exists { no.tap() }
+            }
+        }
         XCTAssertTrue(no.waitForNonExistence(timeout: 10))
 
         rack.tap()
