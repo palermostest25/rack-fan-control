@@ -31,7 +31,7 @@ SECURITY_STALE = 600  # s the iLO's word on its security override counts
 FIRMWARE = re.compile(r"iLO 4 v?2\.77", re.I)
 
 KIND_OF = ((r"^\d*-?\s*inlet( ambient| temp)?$", "inlet"), (r"\bCPU \d", "cpu_bmc"), (r"DIMM", "memory"),
-           (r"\bHD\b|Drive|Storage Batt", "storage"), (r"^\d+-(PS|P/S|VR|Fuse|Batt)", "power"),
+           (r"\bHD (?!Cont|Cntlr)|Drive", "storage"), (r"^\d+-(PS|P/S|VR|Fuse|Batt)", "power"),
            (r"PCI|LOM|I/O", "expansion"))
 
 

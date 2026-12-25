@@ -928,6 +928,10 @@ class Board(unittest.TestCase):
         self.srv.set_mode("monitor")
         self.assertEqual({n: self.curve(n) for n in self.CURVES}, self.CURVES)
 
+    def test_a_drive_controller_is_no_drive(self):
+        kinds = {n: floorserver.kind_of(n) for n in ("08-HD Max", "24-HD Controller", "34-HD Cntlr Zone", "36-Storage Batt")}
+        self.assertEqual(kinds, {"08-HD Max": "storage", "24-HD Controller": "chassis", "34-HD Cntlr Zone": "chassis", "36-Storage Batt": "chassis"})
+
     def test_no_bmc_is_no_fault(self):
         self.step(20)
         self.assertIsNone(self.srv.state["error"])

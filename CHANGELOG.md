@@ -3,6 +3,11 @@
 Versions follow [semantic versioning](https://semver.org): a major version (`:2`) never removes a setting
 or changes what an existing one does, so pinning the image to it is safe.
 
+## [3.0.2] - 2026-12-25
+
+- The drive controller's sensor of an HPE server, which runs warmer than any drive, no longer counts as the
+  hottest drive.
+
 ## [3.0.1] - 2026-12-25
 
 - A computer without a BMC (*This computer's motherboard*) no longer shows "no current reading" a minute after
