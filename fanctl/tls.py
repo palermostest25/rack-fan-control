@@ -70,9 +70,15 @@ def ensure(folder, extra=""):
     umask = os.umask(0o077)
     try:
         if not (ca.exists() and ca_key.exists()):
-            _openssl("req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", ca_key, "-out", ca, "-days", 3650,
-                     "-subj", f"/CN=Fan Control on {socket.gethostname()[:40]}", "-addext", "basicConstraints=critical,CA:TRUE,pathlen:0",
-                     "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+            with tempfile.TemporaryDirectory(dir=folder) as d:
+                # a whole configuration: with -addext some versions of openssl repeat their own defaults, and iOS refuses that
+                conf = Path(d) / "conf"
+                conf.write_text(f"[req]\nprompt=no\ndistinguished_name=dn\nx509_extensions=v3\n[dn]\nCN=Fan Control on {socket.gethostname()[:40]}\n"
+                                "[v3]\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\nbasicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\n")
+                _openssl("req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-sha256", "-config", conf,
+                         "-keyout", Path(d) / "key", "-out", Path(d) / "crt", "-days", 3650)
+                os.replace(Path(d) / "key", ca_key)
+                os.replace(Path(d) / "crt", ca)
         fresh = crt.exists() and time.time() - crt.stat().st_mtime < DAYS * 86400 - RENEW
         # an address that went away (a container's changes at every start) is no reason for a new certificate
         if not fresh or not set(want) <= set(listed.read_text().split() if listed.exists() else []):

@@ -19,6 +19,7 @@ test)
     -resultBundlePath build/test.xcresult -parallel-testing-enabled NO -quiet || ok=$?
   xcrun xcresulttool get test-results tests --path build/test.xcresult --compact | grep -oE '"name":"[^"]*(failed|Fail|rror)[^"]*"' || true
   xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots > /dev/null || true
+  [[ $ok == 0 ]] || curl -sk https://127.0.0.1:18443/ca.crt | openssl x509 -noout -text
   exit $ok
   ;;
 ipa)
