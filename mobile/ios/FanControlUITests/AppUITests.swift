@@ -38,7 +38,7 @@ final class AppUITests: XCTestCase {
         address.typeText("127.0.0.1:18443")
         password.tap()
         password.typeText("wrong-password\n")
-        see(app.alerts["Is this your Fan Control?"])
+        if !app.alerts["Is this your Fan Control?"].waitForExistence(timeout: 25) { XCTFail(app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ")) }
         shot("1-trust")
         app.alerts.buttons["Trust and sign in"].tap()
         see(app.staticTexts["Wrong password"])

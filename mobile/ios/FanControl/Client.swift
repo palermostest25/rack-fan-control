@@ -93,22 +93,28 @@ final class Client: Sendable {
             do { alive = try await call("/livez").0 } catch let e as APIError where e.status == 503 { alive = ["stalled": e.message] }
             guard alive["stalled"] != nil else { throw APIError(message: "There is something at this address, but it is not Fan Control") }
         } catch let e as URLError where [.serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid, .secureConnectionFailed].contains(e.code) {
-            if let question = await look() { throw question }
-            throw APIError(message: "No secure connection. If this page has no https, write http:// in front.")
+            throw try await look()
         }
     }
 
     /// Fetches the certificate and the authority that signed it. Sends nothing, and what it returns is only a question for the owner.
-    private func look() async -> Untrusted? {
+    private func look() async throws -> Untrusted {
         let gate = Gate(authority: nil, recording: true), s = Client.session(gate)
         defer { s.finishTasksAndInvalidate() }
-        guard let (data, answer) = try? await s.data(from: base.appending(path: "ca.crt")), (answer as? HTTPURLResponse)?.statusCode == 200,
-              let leaf = gate.seen, let der = pemBody(data), let authority = SecCertificateCreateWithData(nil, der as CFData) else { return nil }
-        var trust: SecTrust?  // the certificate just seen has to be this authority's
-        guard SecTrustCreateWithCertificates(leaf, SecPolicyCreateSSL(true, base.host() as CFString?), &trust) == errSecSuccess, let trust else { return nil }
+        let data: Data, answer: URLResponse
+        do { (data, answer) = try await s.data(from: base.appending(path: "ca.crt")) } catch {
+            throw APIError(message: "No secure connection: \(error.localizedDescription) If this page has no https, write http:// in front.")
+        }
+        guard (answer as? HTTPURLResponse)?.statusCode == 200, let leaf = gate.seen, let der = pemBody(data), let authority = SecCertificateCreateWithData(nil, der as CFData) else {
+            throw APIError(message: "The certificate of this page is not trusted by the phone, and it is not one that Fan Control made.")
+        }
+        var trust: SecTrust?, why: CFError?  // the certificate just seen has to be this authority's
+        guard SecTrustCreateWithCertificates(leaf, SecPolicyCreateSSL(true, base.host() as CFString?), &trust) == errSecSuccess, let trust else { throw APIError(message: "The certificate of this page could not be read.") }
         SecTrustSetAnchorCertificates(trust, [authority] as CFArray)
         SecTrustSetAnchorCertificatesOnly(trust, true)
-        guard SecTrustEvaluateWithError(trust, nil) else { return nil }
+        guard SecTrustEvaluateWithError(trust, &why) else {
+            throw APIError(message: "The certificate of this page does not fit: \(why.map { CFErrorCopyDescription($0) as String } ?? "unknown reason"). Is this address in TLS_NAMES on the server?")
+        }
         return Untrusted(fingerprint: fingerprint(SecCertificateCopyData(leaf) as Data), authority: der)
     }
 

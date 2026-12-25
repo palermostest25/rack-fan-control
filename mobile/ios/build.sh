@@ -17,7 +17,8 @@ test)
   ok=0
   xcodebuild test -project FanControl.xcodeproj -scheme FanControl -destination "id=$id" -derivedDataPath build/derived \
     -resultBundlePath build/test.xcresult -parallel-testing-enabled NO -quiet || ok=$?
-  xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots || true
+  xcrun xcresulttool get test-results tests --path build/test.xcresult --compact | grep -oE '"name":"[^"]*(failed|Fail|rror)[^"]*"' || true
+  xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots > /dev/null || true
   exit $ok
   ;;
 ipa)
