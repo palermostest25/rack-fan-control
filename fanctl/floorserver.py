@@ -1232,7 +1232,7 @@ class FloorServer(Server):
     def publish(self, now, readings, fans, profile, entry, d):
         """State, history, events and alerts of one cycle."""
         cpu = floor.resolve("cpu", readings)
-        inlet = floor.resolve("inlet", readings)
+        inlet, drive = floor.resolve("inlet", readings), floor.resolve("storage", readings)
         phase, why = self.phase()
         top = max(d["fans"].items(), key=lambda kv: kv[1]["floor"], default=None)
         reason = top[1]["why"] if top else "waiting for the first readings"
@@ -1258,6 +1258,8 @@ class FloorServer(Server):
                          "exhaust": None, "rpm": fan_avg(sensors["fans"], "rpm"), "fanpct": fan_avg(sensors["fans"], "pct"), "watts": watts,
                          "target": (d["target"] or {}).get("celsius"), "req": self.state["target_speed"], "prof": profile,
                          "alarm": phase if phase in ("emergency", "failsafe", "degraded", "security", "reconnecting") else None}
+                if drive:
+                    point["drive"] = drive["value"]
                 for i, r in enumerate(packages[:4]):
                     point[f"p{i}"] = r["value"] if r["quality"] == "ok" else None
                 self.record(point)

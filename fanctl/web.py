@@ -268,10 +268,10 @@ def get_history_csv(h):
     since = time.time() - seconds
     with srv.lock:
         points = [p for p in (srv.history if seconds <= HISTORY_SECONDS else srv.long) if p["t"] >= since]
-    cols = ("cpu", "cpu_max", "speed", "inlet", "exhaust", "rpm", "fanpct", "watts")
+    cols = ("cpu", "cpu_max", "speed", "inlet", "exhaust", "rpm", "fanpct", "watts", "drive")
     out = io.StringIO()
     w = csv.writer(out, lineterminator="\n")
-    w.writerow(["time", "cpu_c", "cpu_max_c", "fan_speed_pct", "inlet_c", "exhaust_c", "fan_rpm", "fan_pct", "watts"])
+    w.writerow(["time", "cpu_c", "cpu_max_c", "fan_speed_pct", "inlet_c", "exhaust_c", "fan_rpm", "fan_pct", "watts", "hottest_drive_c"])
     for p in points:
         w.writerow([time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(p["t"]))] + ["" if p.get(c) is None else p[c] for c in cols])
     return h.send(200, out.getvalue().encode(), "text/csv; charset=utf-8",

@@ -866,6 +866,8 @@ class Requests(Rig):
         self.control()
         json.dumps(self.srv.view(), allow_nan=False)
         self.assertTrue(all(math.isfinite(p["fanpct"]) for p in self.srv.history))
+        drives = [r["value"] for r in self.srv.view()["readings"] if r["kind"] == "storage" and r["quality"] == "ok"]
+        self.assertEqual(self.srv.history[-1].get("drive"), max(drives, default=None))
 
 
 class Board(unittest.TestCase):

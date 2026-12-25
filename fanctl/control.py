@@ -179,7 +179,7 @@ def aggregate(points):
 
     manual = [p["speed"] for p in points if p.get("speed") is not None]
     cpus = [p["cpu"] for p in points if p.get("cpu") is not None]
-    extra = {k: avg(k) for k in ("req", "p0", "p1", "p2", "p3") if any(k in p for p in points)}  # floor control
+    extra = {k: avg(k) for k in ("req", "drive", "p0", "p1", "p2", "p3") if any(k in p for p in points)}  # floor control
     for k in ("prof", "alarm"):
         if any(k in p for p in points):
             extra[k] = next((p[k] for p in reversed(points) if p.get(k)), None)

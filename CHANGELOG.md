@@ -13,6 +13,8 @@ or changes what an existing one does, so pinning the image to it is safe.
   emergency temperature, and does not hold for what is asked for by hand. The server's own maximums are never touched.
 - The page of a server driven by minimums has a **Fan curves** button, and its graph shades what the profile's
   minimum and limit leave out.
+- The history of such a server, and its CSV, also keep the hottest drive.
+- The certificate authority made at the first start is the same with every openssl; the one of macOS made one that iOS refused.
 
 ## [3.0.2] - 2026-12-25
 
