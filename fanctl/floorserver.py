@@ -701,7 +701,7 @@ class FloorServer(Server):
 
     def cool(self, now=None, margin=12):
         """Why the server is too warm, or too little known, to take added cooling away; None when it may be. The test
-        asks with a smaller margin: it only ever adds cooling for some seconds."""
+        asks with a smaller margin: it only ever adds cooling."""
         now = now or self.clock()
         cpu = floor.resolve("cpu", self.readings(now))
         limit = self.cfg_floor["safety"]["cpu_emergency"] - margin
@@ -771,7 +771,7 @@ class FloorServer(Server):
             bad = self.blockers(but=("test",))
             if bad:
                 raise ValueError("not yet: " + "; ".join(f"{c['label'].lower()}: {c['detail']}" for c in bad))
-            why = self.cool(margin=6)
+            why = self.cool(margin=0)  # a warm server is no reason to wait: the test only adds cooling
             if why:
                 raise ValueError(f"not now: {why}")
             self.commissioning = {"running": True, "rows": [], "points": points, "by": who, "t": self.clock(), "result": "", "ok": None}
@@ -791,7 +791,7 @@ class FloorServer(Server):
         return last, False
 
     def run_test(self, points):
-        c, failed = self.commissioning, None
+        c, failed, kept = self.commissioning, None, None
         with self.link_lock:
             self.special = "commission"
             try:
@@ -814,12 +814,16 @@ class FloorServer(Server):
                     if not row["ok"]:
                         failed = f"Fan {f['n']} is at {after} of 255 after a minimum of {test}" + (f", register {shown}" if shown is not None else "")
                         break
-                    if self.cool(margin=6):
-                        failed = self.cool(margin=6)
+                    if self.cool(margin=0):
+                        failed = self.cool(margin=0)
                         break
                 low = {int(i): v for i, v in self.ilo["baseline"]["raw"].items()}
                 why = self.cool(margin=6)
-                if why:
+                if why and self.visible and not failed and all(self.registers.get(r["pwm"], {}).get("min") == r["asked"] for r in c["rows"]):
+                    # the registers prove what was set; what was added stays until it is cooler
+                    kept = why
+                    self.left_raised = {"raw": {r["pwm"]: r["asked"] for r in c["rows"]}, "why": why, "t": self.clock()}
+                elif why:
                     failed = failed or why
                 else:
                     at = self.clock()
@@ -843,7 +847,7 @@ class FloorServer(Server):
             finally:
                 self.special = None
         n = sum(r["ok"] for r in c["rows"])
-        result = f"{n} fans followed +{points:g} points" if not failed else failed
+        result = failed or f"{n} fans followed +{points:g} points" + (f"; they stay there, since {kept}" if kept else "")
         with self.lock:
             c.update(running=False, ok=not failed, result=result, ended=self.clock())
             self.ilo["commissioned"] = {"ok": not failed, "t": self.clock(), "result": result, "points": points, "rows": c["rows"],

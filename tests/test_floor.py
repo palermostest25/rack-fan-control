@@ -748,6 +748,20 @@ class Test(Rig):
         self.step(times=2)
         self.assertEqual(self.srv.blockers(), [])
 
+    def test_a_warm_server_keeps_what_was_added(self):
+        self.temp = 80
+        self.step(times=3)
+        self.run_test()
+        done = self.srv.ilo["commissioned"]
+        self.assertTrue(done["ok"], done)
+        self.assertIn("stay there", done["result"])
+        self.assertTrue(all(m >= 46 + 11 for m in self.mins()))
+        self.temp = 60
+        self.srv.set_mode("control")
+        self.step(times=2)
+        self.srv.set_mode("monitor")
+        self.assertEqual(self.mins(), [16, 30, 30, 16, 30, 30, 16])
+
     def test_a_fan_that_does_not_follow(self):
         self.step(times=3)
         self.bmc.ignore = True
