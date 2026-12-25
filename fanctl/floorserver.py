@@ -393,15 +393,33 @@ class FloorServer(Server):
         self.save_ilo()
 
     def on_reset(self, found, first):
-        """The iLO started: every minimum, maximum and lock is back to the firmware's own."""
+        """The iLO started: every minimum, maximum and lock is back to the firmware's own. A session that still answers
+        was opened after that start, since none outlives one: it is kept, because it may be the only one that is shown
+        the registers."""
+        with self.link_lock:
+            kept = False
+            if self.active:
+                with contextlib.suppress(DriverError):
+                    self.active.channels()
+                    kept = True
+            self.start_over(found, first, kept)
+            if kept:
+                try:
+                    self.read_registers(first=True)
+                except DriverError as e:
+                    self.drop_link(str(e))
+
+    def start_over(self, found, first, kept):
         with self.lock:
             self.ilo.update(epoch=found["epoch"], epoch_at=found["at"], epoch_event=found["event"], foreign=[], wrote_epoch=None,
                             wrote={}, duty_low={}, duty_since=None, table=None)
             self.sent, self.registers, self.registers_at, self.visible = {}, {}, 0, None
+            self.claims = min(self.claims, int(kept))  # sign-ins from before the start are not in what comes after it
         if not first:
             self.log("The iLO restarted: its fan minimums are back to its own; checking everything before setting them again", "warn")
             notify(self, "ilo_reset", detail="Fan minimums are cleared by an iLO restart. They are sent again once the checks pass.")
-            self.drop_link("the iLO restarted")
+            if not kept:
+                self.drop_link("the iLO restarted")
 
     def track_duty(self):
         """The lowest speed each fan was seen at while nothing here had raised it. A native minimum cannot be above it."""
@@ -884,6 +902,7 @@ class FloorServer(Server):
                     raise DriverError("the iLO does not have the fan command")
                 self.active = t
                 self.link.update(state="connected", error=None, since=self.clock(), tried=errors)
+                self.log_at = 0  # a connection that had to be made again may mean the iLO restarted: ask its log now
                 self.read_registers(first=True)
                 return
             except TrustError as e:

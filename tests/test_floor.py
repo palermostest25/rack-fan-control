@@ -575,6 +575,28 @@ class Controller(Rig):
         self.assertEqual(self.mins(), [102] * 7)
         self.assertEqual(self.srv.ilo["baseline"]["raw"]["1"], 30)  # native, not what was set
 
+    def test_ilo_reset_seen_after_signing_in_again(self):
+        """The registers are shown to the first session only. When that one is open before the iLO's log tells of the
+        restart, it must be kept: another would see nothing."""
+        self.step(times=3)
+        lan = self.srv.transports["lan"]
+        real, opened = lan.connect, []
+
+        def connect():
+            real()
+            opened.append(1)
+            self.bmc.visible = len(opened) == 1
+        lan.connect = connect
+        self.bmc.reset()
+        self.bmc.visible = True
+        self.srv.drop_link("the connection ended")
+        self.srv.connect()
+        self.assertTrue(self.srv.visible)
+        self.step(times=4)
+        self.assertEqual((len(opened), self.srv.visible), (1, True))
+        self.assertEqual((self.srv.ilo["baseline"]["kind"], self.srv.ilo["baseline"]["epoch"]), ("register", self.bmc.boot))
+        self.assertIsNone(next((c for c in self.srv.checks() if c["gate"] and c["ok"] is not True and c["id"] != "test"), None))
+
     def test_lost_answer_is_reconciled(self):
         self.control()
         self.temp = 70
