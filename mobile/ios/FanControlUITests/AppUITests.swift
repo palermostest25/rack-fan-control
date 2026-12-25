@@ -77,7 +77,7 @@ final class AppUITests: XCTestCase {
         let at = point.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         at.press(forDuration: 0.1, thenDragTo: at.withOffset(CGVector(dx: 0, dy: -16)), withVelocity: .slow, thenHoldForDuration: 0.2)
         let moved = point.value as? String
-        XCTAssertNotEqual(moved, "50 degrees, 30 percent")
+        XCTAssertTrue(["50 degrees, 37 percent", "50 degrees, 38 percent", "50 degrees, 39 percent", "50 degrees, 40 percent"].contains(moved), moved ?? "nothing")
         shot("5-curve")
         tap(app.buttons["Save"])
         XCTAssertTrue(app.buttons["Discard"].waitForNonExistence(timeout: 20))

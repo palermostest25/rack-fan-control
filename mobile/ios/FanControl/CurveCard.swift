@@ -13,9 +13,9 @@ struct CurveCard: View {
         if let saved = f.profiles.first(where: { $0.id == shown ?? f.profile }) ?? f.profiles.first {
             let p = m.draft.flatMap { $0.id == saved.id ? $0 : nil } ?? saved
             Card(title: "Fan curve") {
-                if m.draft == nil {
-                    Choices(options: f.profiles.map { ($0.id, $0.id == f.profile ? "\($0.name) · in use" : $0.name) }, selected: saved.id) { shown = $0; which = 0; picked = nil }
-                } else { Text(p.name).font(.subheadline.weight(.semibold)) }
+                // stays in its place while there is something to save: the graph must not move under the finger
+                Choices(options: f.profiles.map { ($0.id, $0.id == f.profile ? "\($0.name) · in use" : $0.name) }, selected: saved.id) { shown = $0; which = 0; picked = nil }
+                    .disabled(m.draft != nil).opacity(m.draft == nil ? 1 : 0.5)
                 if p.curves.count > 1 { Choices(options: p.curves.enumerated().map { ($0.offset, $0.element.name) }, selected: which) { which = $0; picked = nil } }
                 if p.curves.indices.contains(which) { curve(p, p.curves[which]) }
                 if admin { limits(p) } else {

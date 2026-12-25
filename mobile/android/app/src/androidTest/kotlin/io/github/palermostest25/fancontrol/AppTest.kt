@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +72,7 @@ class AppTest {
 
         // drag the second point of the curve up, save, and see that the server kept it
         rule.onNodeWithTag("curve").performScrollTo()
+        val top = rule.onNodeWithTag("curve").fetchSemanticsNode().positionInRoot.y
         rule.onNodeWithTag("curve").performTouchInput {
             val d = rule.density.density
             val x = 38 * d + (50f - 15) / 85 * (width - 50 * d)
@@ -82,6 +84,7 @@ class AppTest {
         }
         waitFor("now at least", part = true)
         shot("6-curve")
+        assertEquals("the graph moved under the finger", top, rule.onNodeWithTag("curve").fetchSemanticsNode().positionInRoot.y, 1f)
         rule.onNodeWithContentDescription("50 degrees, 38 percent", substring = true).assertExists()
         tap("Save")
         rule.waitUntil(20_000) { rule.onAllNodesWithText("Discard").fetchSemanticsNodes().isEmpty() }

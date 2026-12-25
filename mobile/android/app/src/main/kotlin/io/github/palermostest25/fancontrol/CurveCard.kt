@@ -78,8 +78,8 @@ fun CurveCard(m: AppModel, f: Floor, admin: Boolean) = Card(title = "Fan curve")
     val p = m.draft?.takeIf { it.id == saved.id } ?: saved
     val dirty = m.draft != null
 
-    if (!dirty) Choices(f.profiles.map { it.id to if (it.id == f.profile) "${it.name} · in use" else it.name }, saved.id) { shown = it; which = 0; picked = null }
-    else Text(p.name, style = MaterialTheme.typography.titleSmall)
+    // stays in its place while there is something to save: the graph must not move under the finger
+    Choices(f.profiles.map { it.id to if (it.id == f.profile) "${it.name} · in use" else it.name }, saved.id, !dirty) { shown = it; which = 0; picked = null }
     if (p.curves.size > 1) Choices(p.curves.mapIndexed { i, c -> i to c.name }, which.coerceAtMost(p.curves.size - 1)) { which = it; picked = null }
 
     p.curves.getOrNull(which.coerceIn(0, maxOf(0, p.curves.size - 1)))?.let { c ->

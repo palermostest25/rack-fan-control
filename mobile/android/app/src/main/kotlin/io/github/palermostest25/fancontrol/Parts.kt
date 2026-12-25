@@ -86,11 +86,11 @@ fun Notice(text: String, bad: Boolean = true) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+fun <T> Choices(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) {
     val p = LocalPalette.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
-            FilterChip(value == selected, { onSelect(value) }, { Text(label, style = MaterialTheme.typography.labelLarge) }, shape = CircleShape,
+            FilterChip(value == selected, { onSelect(value) }, { Text(label, style = MaterialTheme.typography.labelLarge) }, enabled = enabled, shape = CircleShape,
                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = p.ink, selectedLabelColor = p.bg, labelColor = p.ink2))
         }
     }
