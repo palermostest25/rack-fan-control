@@ -99,4 +99,5 @@ Back again: `--uninstall`, then `docker compose up -d`. The container's `data` f
 
 ## Lost the password
 
-`sudo rack-fan-control set-password`. It signs every browser out.
+`sudo rack-fan-control set-password`, or in a container
+`docker exec -it fan-control rack-fan-control set-password`. It signs every browser out.

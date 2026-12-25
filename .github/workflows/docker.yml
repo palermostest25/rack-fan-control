@@ -80,6 +80,8 @@ jobs:
           curl -fs -b jar localhost:8080/api/overview | grep -q '"driver": "demo"'
           docker exec fanctl ipmitool -V
           docker exec fanctl ssh -V
+          docker exec fanctl rack-fan-control status || test $? = 3
+          docker exec fanctl rack-fan-control --server rack-1u checks || true
       - name: Docker reports it healthy
         run: |
           for i in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' fanctl)" = healthy ] && exit 0; sleep 2; done

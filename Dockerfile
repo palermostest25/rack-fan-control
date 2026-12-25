@@ -20,9 +20,11 @@ COPY app.py ./
 COPY fanctl ./fanctl
 COPY web ./web
 COPY scripts/askpass.sh ./scripts/
+# docker exec -it fan-control rack-fan-control status
+RUN printf '#!/bin/sh\nexec python /app/fanctl/cli.py "$@"\n' > /usr/local/bin/rack-fan-control && chmod 755 /usr/local/bin/rack-fan-control
 
 ARG VERSION=dev
-ENV APP_VERSION=$VERSION DATA_DIR=/data PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV APP_VERSION=$VERSION DATA_DIR=/data CONTROL_SOCKET=/data/control.sock PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER app
 VOLUME /data
 EXPOSE 8080

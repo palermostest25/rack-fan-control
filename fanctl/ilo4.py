@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .config import DATA_DIR
 from .drivers import DRIVERS, DriverError, RedfishDriver, bare_host
 
 RAW_MAX = 255
@@ -138,7 +139,8 @@ def fingerprint(line):
 def host_key(host, timeout=20):
     """(fingerprint, known_hosts line) the iLO shows now. No user name's password is sent: the
     connection ends before signing in. Nothing is trusted by asking."""
-    with tempfile.TemporaryDirectory() as d:
+    # in a container only the data folder can be written to
+    with tempfile.TemporaryDirectory(dir=DATA_DIR if os.access(DATA_DIR, os.W_OK) else None) as d:
         known = os.path.join(d, "known")
         cmd = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "PreferredAuthentications=none", "-o", "StrictHostKeyChecking=accept-new",
                "-o", "HashKnownHosts=no", *base_options(known), "-l", "probe", bare_host(host), "exit"]
