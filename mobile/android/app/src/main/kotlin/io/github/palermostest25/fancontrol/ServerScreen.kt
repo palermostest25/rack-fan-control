@@ -231,7 +231,7 @@ private fun PlainPage(m: AppModel, s: Server) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(s.model ?: "", Modifier.weight(1f), color = LocalPalette.current.ink2); Pill(s.status) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Readout("Hottest CPU", deg(s.cpu), Modifier.weight(1f), size = 56.sp)
-            Readout("Fans", pct(s.fanPct), Modifier.weight(1f), size = 56.sp, sub = s.fanRpm?.let { "${it.roundToInt()} RPM" })
+            FanReadout(s, Modifier.weight(1f), 56.sp)
         }
         s.reason?.let { Text(it, color = LocalPalette.current.ink2) }
     }

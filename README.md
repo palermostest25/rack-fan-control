@@ -99,6 +99,7 @@ a container stop. A watchdog restarts it if it stalls, and a small script on the
 [Quick start](#quick-start) ·
 [Configuration](#configuration) ·
 [Fan control](#fan-control) ·
+[Phone apps](docs/apps.md) ·
 [Alerts](#alerts) ·
 [Integrations](#integrations) ·
 [Diagnostics](#something-wrong-with-your-hardware) ·

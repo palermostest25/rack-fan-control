@@ -150,14 +150,23 @@ jobs:
           sbom: true
           provenance: mode=max
 
+  apps:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/mobile.yml
+    secrets:
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+
   release:
-    needs: image
+    needs: [image, apps]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with: {pattern: app-*, path: apps, merge-multiple: true}
       - name: Publish the CHANGELOG section as the release notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -172,4 +181,5 @@ jobs:
           echo "${TAG#v}" > dist/rack-fan-control/VERSION
           tar -C dist --owner=0 --group=0 -czf rack-fan-control.tar.gz rack-fan-control
           sha256sum rack-fan-control.tar.gz > rack-fan-control.tar.gz.sha256
-          gh release create "$TAG" --title "$TAG" --notes-file notes.md rack-fan-control.tar.gz rack-fan-control.tar.gz.sha256
+          (cd apps && sha256sum fan-control.* > apps.sha256)
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md rack-fan-control.tar.gz rack-fan-control.tar.gz.sha256 apps/*

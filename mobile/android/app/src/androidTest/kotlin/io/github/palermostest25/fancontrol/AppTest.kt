@@ -93,6 +93,7 @@ class AppTest {
         waitFor("Tower")
         rule.onNodeWithText("Tower").performClick()
         waitFor("Open the web page")
+        Thread.sleep(1500)
         shot("8-tower")
         rule.onNodeWithText("‹ All").performClick()
         rule.onNodeWithText("Account").performClick()

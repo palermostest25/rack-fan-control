@@ -244,7 +244,7 @@ private struct PlainPage: View {
             HStack { Text(s.model ?? "").foregroundStyle(Color.ink2); Spacer(); Pill(status: s.status) }
             HStack(alignment: .top, spacing: 12) {
                 Readout(label: "Hottest CPU", value: deg(s.cpu), size: 58)
-                Readout(label: "Fans", value: pct(s.fanPct), sub: s.fanRpm.map { "\(Int($0)) RPM" }, size: 58)
+                FanReadout(s: s, size: 58)
             }
             if let why = s.reason { Text(why).font(.subheadline).foregroundStyle(Color.ink2) }
         }

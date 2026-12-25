@@ -52,7 +52,7 @@ private struct ServerCard: View {
             }
             HStack(spacing: 12) {
                 Readout(label: "Hottest CPU", value: deg(s.cpu))
-                Readout(label: "Fans", value: pct(s.fanPct))
+                FanReadout(s: s)
                 if s.floors { Readout(label: s.effective == "floor" ? "At least" : "Would ask", value: pct(s.confirmed ?? s.requested)) } else { Readout(label: "Inlet", value: deg(s.inlet)) }
             }
             Spark(points: s.spark)

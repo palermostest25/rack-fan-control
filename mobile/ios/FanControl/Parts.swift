@@ -74,6 +74,15 @@ struct Readout: View {
     }
 }
 
+/// In percent, or in turns where the server only tells those.
+struct FanReadout: View {
+    let s: Server
+    var size: CGFloat = 44
+    var body: some View {
+        if s.fanPct == nil, let rpm = s.fanRpm { Readout(label: "Fans, RPM", value: "\(Int(rpm))", size: size) } else { Readout(label: "Fans", value: pct(s.fanPct), size: size) }
+    }
+}
+
 struct Notice: View {
     let text: String
     var tone = Tone.bad

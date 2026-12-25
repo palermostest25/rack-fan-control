@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun Card(modifier: Modifier = Modifier, title: String? = null, trailing: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
@@ -70,6 +71,11 @@ fun Readout(label: String, value: String, modifier: Modifier = Modifier, sub: St
         if (sub != null) Text(sub, color = p.ink3, style = MaterialTheme.typography.bodySmall, maxLines = 2)
     }
 }
+
+/** In percent, or in turns where the server only tells those. */
+@Composable
+fun FanReadout(s: Server, modifier: Modifier, size: TextUnit = 44.sp) =
+    if (s.fanPct == null && s.fanRpm != null) Readout("Fans, RPM", "${s.fanRpm.roundToInt()}", modifier, size = size) else Readout("Fans", pct(s.fanPct), modifier, size = size)
 
 @Composable
 fun Notice(text: String, bad: Boolean = true) {

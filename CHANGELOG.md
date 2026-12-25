@@ -3,6 +3,17 @@
 Versions follow [semantic versioning](https://semver.org): a major version (`:2`) never removes a setting
 or changes what an existing one does, so pinning the image to it is safe.
 
+## [3.1.0] - 2026-12-25
+
+- **Apps for Android and iPhone**, native on each (Kotlin and Compose, Swift and SwiftUI): every machine on one page,
+  its fan curves with points to drag, and at once: a minimum, a temperature to hold, more cooling, another profile or
+  full speed, for a while or until cancelled. The first time, the app asks about the server's own certificate and
+  from then on talks to that installation only. The password is not kept. See [docs/apps.md](docs/apps.md).
+- **A limit for each profile**, *Never ask more than*, for a quiet room. It gives way over the last 10 °C before the
+  emergency temperature, and does not hold for what is asked for by hand. The server's own maximums are never touched.
+- The page of a server driven by minimums has a **Fan curves** button, and its graph shades what the profile's
+  minimum and limit leave out.
+
 ## [3.0.2] - 2026-12-25
 
 - The drive controller's sensor of an HPE server, which runs warmer than any drive, no longer counts as the

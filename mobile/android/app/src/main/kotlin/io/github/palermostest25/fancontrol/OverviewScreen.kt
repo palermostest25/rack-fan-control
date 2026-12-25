@@ -90,7 +90,7 @@ private fun ServerCard(s: Server, open: () -> Unit) {
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             Readout("Hottest CPU", deg(s.cpu), Modifier.weight(1f))
-            Readout("Fans", pct(s.fanPct), Modifier.weight(1f))
+            FanReadout(s, Modifier.weight(1f))
             if (s.floors) Readout(if (s.effective == "floor") "At least" else "Would ask", pct(s.confirmed ?: s.requested), Modifier.weight(1f))
             else Readout("Inlet", deg(s.inlet), Modifier.weight(1f))
         }
