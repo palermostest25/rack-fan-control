@@ -1,0 +1,1233 @@
+{
+ "kind": "ilo",
+ "now": 1798204890.3896654,
+ "phase": "monitoring",
+ "phase_why": "nothing is sent to the fans",
+ "mode": "monitor",
+ "model": "1U server (simulated)",
+ "firmware": "iLO 4 v2.77",
+ "cpu_model": "Simulated CPU",
+ "security": false,
+ "cpu": 71.3,
+ "cpus": [
+  {
+   "key": "host:coretemp/coretemp.0/Package id 0",
+   "name": "CPU package 0",
+   "kind": "cpu_package",
+   "value": 71.3,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.1/Package id 1",
+   "name": "CPU package 1",
+   "kind": "cpu_package",
+   "value": 68.9,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  }
+ ],
+ "inlet": 25.0,
+ "watts": 243,
+ "reason": "CPU package 0 at 69°C, plus 10 points",
+ "requested": 67.7,
+ "confirmed": null,
+ "profile": "balanced",
+ "entry": null,
+ "next": null,
+ "target": null,
+ "missing": [],
+ "runtime": {
+  "boost": {
+   "minutes": 60,
+   "points": 10,
+   "scope": "all",
+   "at": 1798204884.3059568,
+   "by": "admin at 127.0.0.1",
+   "until": 1798208484.3059568,
+   "left": 3594,
+   "text": "More cooling, +10 points"
+  }
+ },
+ "fans": [
+  {
+   "n": 1,
+   "name": "Fan 1",
+   "pct": 18.04,
+   "ok": true,
+   "t": 1798204887.4851594,
+   "via": "Local IPMI",
+   "raw": 46,
+   "quality": "ok",
+   "requested": 67.7,
+   "want": 67.65,
+   "why": "CPU package 0 at 69°C, plus 10 points",
+   "parts": [
+    {
+     "pct": 67.7,
+     "why": "CPU package 0 at 69°C, plus 10 points"
+    },
+    {
+     "pct": 57.7,
+     "why": "CPU package 0 at 69°C"
+    },
+    {
+     "pct": 25.0,
+     "why": "Inlet Ambient at 25°C"
+    },
+    {
+     "pct": 20,
+     "why": "Balanced minimum"
+    },
+    {
+     "pct": 6.3,
+     "why": "native minimum"
+    }
+   ],
+   "native": 6.3,
+   "native_raw": 16,
+   "minimum": null,
+   "minimum_raw": null,
+   "state": null,
+   "at": null,
+   "pwm": 0
+  },
+  {
+   "n": 2,
+   "name": "Fan 2",
+   "pct": 18.04,
+   "ok": true,
+   "t": 1798204887.4851594,
+   "via": "Local IPMI",
+   "raw": 46,
+   "quality": "ok",
+   "requested": 67.7,
+   "want": 67.65,
+   "why": "CPU package 0 at 69°C, plus 10 points",
+   "parts": [
+    {
+     "pct": 67.7,
+     "why": "CPU package 0 at 69°C, plus 10 points"
+    },
+    {
+     "pct": 57.7,
+     "why": "CPU package 0 at 69°C"
+    },
+    {
+     "pct": 25.0,
+     "why": "Inlet Ambient at 25°C"
+    },
+    {
+     "pct": 20,
+     "why": "Balanced minimum"
+    },
+    {
+     "pct": 11.8,
+     "why": "native minimum"
+    }
+   ],
+   "native": 11.8,
+   "native_raw": 30,
+   "minimum": null,
+   "minimum_raw": null,
+   "state": null,
+   "at": null,
+   "pwm": 1
+  },
+  {
+   "n": 3,
+   "name": "Fan 3",
+   "pct": 18.04,
+   "ok": true,
+   "t": 1798204887.4851594,
+   "via": "Local IPMI",
+   "raw": 46,
+   "quality": "ok",
+   "requested": 67.7,
+   "want": 67.65,
+   "why": "CPU package 0 at 69°C, plus 10 points",
+   "parts": [
+    {
+     "pct": 67.7,
+     "why": "CPU package 0 at 69°C, plus 10 points"
+    },
+    {
+     "pct": 57.7,
+     "why": "CPU package 0 at 69°C"
+    },
+    {
+     "pct": 25.0,
+     "why": "Inlet Ambient at 25°C"
+    },
+    {
+     "pct": 20,
+     "why": "Balanced minimum"
+    },
+    {
+     "pct": 11.8,
+     "why": "native minimum"
+    }
+   ],
+   "native": 11.8,
+   "native_raw": 30,
+   "minimum": null,
+   "minimum_raw": null,
+   "state": null,
+   "at": null,
+   "pwm": 2
+  },
+  {
+   "n": 4,
+   "name": "Fan 4",
+   "pct": 18.04,
+   "ok": true,
+   "t": 1798204887.4851594,
+   "via": "Local IPMI",
+   "raw": 46,
+   "quality": "ok",
+   "requested": 67.7,
+   "want": 67.65,
+   "why": "CPU package 0 at 69°C, plus 10 points",
+   "parts": [
+    {
+     "pct": 67.7,
+     "why": "CPU package 0 at 69°C, plus 10 points"
+    },
+    {
+     "pct": 57.7,
+     "why": "CPU package 0 at 69°C"
+    },
+    {
+     "pct": 25.0,
+     "why": "Inlet Ambient at 25°C"
+    },
+    {
+     "pct": 20,
+     "why": "Balanced minimum"
+    },
+    {
+     "pct": 6.3,
+     "why": "native minimum"
+    }
+   ],
+   "native": 6.3,
+   "native_raw": 16,
+   "minimum": null,
+   "minimum_raw": null,
+   "state": null,
+   "at": null,
+   "pwm": 3
+  },
+  {
+   "n": 5,
+   "name": "Fan 5",
+   "pct": 18.04,
+   "ok": true,
+   "t": 1798204887.4851594,
+   "via": "Local IPMI",
+   "raw": 46,
+   "quality": "ok",
+   "requested": 67.7,
+   "want": 67.65,
+   "why": "CPU package 0 at 69°C, plus 10 points",
+   "parts": [
+    {
+     "pct": 67.7,
+     "why": "CPU package 0 at 69°C, plus 10 points"
+    },
+    {
+     "pct": 57.7,
+     "why": "CPU package 0 at 69°C"
+    },
+    {
+     "pct": 25.0,
+     "why": "Inlet Ambient at 25°C"
+    },
+    {
+     "pct": 20,
+     "why": "Balanced minimum"
+    },
+    {
+     "pct": 11.8,
+     "why": "native minimum"
+    }
+   ],
+   "native": 11.8,
+   "native_raw": 30,
+   "minimum": null,
+   "minimum_raw": null,
+   "state": null,
+   "at": null,
+   "pwm": 4
+  },
+  {
+   "n": 6,
+   "name": "Fan 6",
+   "pct": 18.04,
+   "ok": true,
+   "t": 1798204887.4851594,
+   "via": "Local IPMI",
+   "raw": 46,
+   "quality": "ok",
+   "requested": 67.7,
+   "want": 67.65,
+   "why": "CPU package 0 at 69°C, plus 10 points",
+   "parts": [
+    {
+     "pct": 67.7,
+     "why": "CPU package 0 at 69°C, plus 10 points"
+    },
+    {
+     "pct": 57.7,
+     "why": "CPU package 0 at 69°C"
+    },
+    {
+     "pct": 25.0,
+     "why": "Inlet Ambient at 25°C"
+    },
+    {
+     "pct": 20,
+     "why": "Balanced minimum"
+    },
+    {
+     "pct": 11.8,
+     "why": "native minimum"
+    }
+   ],
+   "native": 11.8,
+   "native_raw": 30,
+   "minimum": null,
+   "minimum_raw": null,
+   "state": null,
+   "at": null,
+   "pwm": 5
+  },
+  {
+   "n": 7,
+   "name": "Fan 7",
+   "pct": 18.04,
+   "ok": true,
+   "t": 1798204887.4851594,
+   "via": "Local IPMI",
+   "raw": 46,
+   "quality": "ok",
+   "requested": 67.7,
+   "want": 67.65,
+   "why": "CPU package 0 at 69°C, plus 10 points",
+   "parts": [
+    {
+     "pct": 67.7,
+     "why": "CPU package 0 at 69°C, plus 10 points"
+    },
+    {
+     "pct": 57.7,
+     "why": "CPU package 0 at 69°C"
+    },
+    {
+     "pct": 25.0,
+     "why": "Inlet Ambient at 25°C"
+    },
+    {
+     "pct": 20,
+     "why": "Balanced minimum"
+    },
+    {
+     "pct": 6.3,
+     "why": "native minimum"
+    }
+   ],
+   "native": 6.3,
+   "native_raw": 16,
+   "minimum": null,
+   "minimum_raw": null,
+   "state": null,
+   "at": null,
+   "pwm": 6
+  }
+ ],
+ "fans_via": "Local IPMI",
+ "readings": [
+  {
+   "key": "host:coretemp/coretemp.0/Package id 0",
+   "name": "CPU package 0",
+   "kind": "cpu_package",
+   "value": 71.3,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.0/0 Core 0",
+   "name": "coretemp.0 Core 0",
+   "kind": "cpu_core",
+   "value": 70.3,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.0/0 Core 1",
+   "name": "coretemp.0 Core 1",
+   "kind": "cpu_core",
+   "value": 69.3,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.0/0 Core 2",
+   "name": "coretemp.0 Core 2",
+   "kind": "cpu_core",
+   "value": 68.3,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.0/0 Core 3",
+   "name": "coretemp.0 Core 3",
+   "kind": "cpu_core",
+   "value": 70.3,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.1/Package id 1",
+   "name": "CPU package 1",
+   "kind": "cpu_package",
+   "value": 68.9,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.1/1 Core 0",
+   "name": "coretemp.1 Core 0",
+   "kind": "cpu_core",
+   "value": 67.9,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.1/1 Core 1",
+   "name": "coretemp.1 Core 1",
+   "kind": "cpu_core",
+   "value": 66.9,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.1/1 Core 2",
+   "name": "coretemp.1 Core 2",
+   "kind": "cpu_core",
+   "value": 65.9,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "host:coretemp/coretemp.1/1 Core 3",
+   "name": "coretemp.1 Core 3",
+   "kind": "cpu_core",
+   "value": 67.9,
+   "crit": 100.0,
+   "warn": 82.0,
+   "source": "Linux hwmon",
+   "needs_lan": false,
+   "t": 1798204889.3090727,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:01-Inlet Ambient",
+   "name": "Inlet Ambient",
+   "kind": "inlet",
+   "value": 25.0,
+   "crit": 42,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:02-CPU 1",
+   "name": "CPU 1",
+   "kind": "cpu_bmc",
+   "value": 40.0,
+   "crit": null,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:03-CPU 2",
+   "name": "CPU 2",
+   "kind": "cpu_bmc",
+   "value": 40.0,
+   "crit": null,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:04-P1 DIMM 1-6",
+   "name": "P1 DIMM 1-6",
+   "kind": "memory",
+   "value": 34.0,
+   "crit": 89,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:08-HD Max",
+   "name": "HD Max",
+   "kind": "storage",
+   "value": 35.0,
+   "crit": 60,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:10-Chipset",
+   "name": "Chipset",
+   "kind": "chassis",
+   "value": 45.0,
+   "crit": 105,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:13-VR P1",
+   "name": "VR P1",
+   "kind": "power",
+   "value": 42.0,
+   "crit": 115,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:24-HD Controller",
+   "name": "HD Controller",
+   "kind": "chassis",
+   "value": 55.0,
+   "crit": 100,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:27-Front Ambient",
+   "name": "Front Ambient",
+   "kind": "chassis",
+   "value": 28.0,
+   "crit": null,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "ok",
+   "alert": null
+  },
+  {
+   "key": "bmc:21-PCI 1",
+   "name": "PCI 1",
+   "kind": "expansion",
+   "value": null,
+   "crit": null,
+   "warn": null,
+   "source": "Local IPMI",
+   "needs_lan": false,
+   "t": 1798204887.4851594,
+   "quality": "absent",
+   "alert": null
+  }
+ ],
+ "links": {
+  "read": {
+   "ok": true,
+   "how": "this machine",
+   "t": 1798204889.3090727,
+   "errors": {}
+  },
+  "send": {
+   "ok": false,
+   "how": "Simulated iLO",
+   "state": "connected",
+   "why": "monitoring only",
+   "t": 1798204872.476412,
+   "tried": {
+    "direct": "this simulated iLO has no host interface"
+   },
+   "choice": "auto"
+  },
+  "verify": {
+   "ok": true,
+   "how": "register readback and fan speed",
+   "t": null,
+   "last": null
+  }
+ },
+ "checks": [
+  {
+   "id": "pins",
+   "label": "iLO certificate and SSH key",
+   "ok": true,
+   "detail": "as accepted",
+   "gate": true
+  },
+  {
+   "id": "identity",
+   "label": "Same server",
+   "ok": true,
+   "detail": "the iLO and this machine report the same UUID",
+   "gate": true
+  },
+  {
+   "id": "firmware",
+   "label": "Unlocked firmware",
+   "ok": true,
+   "detail": "iLO 4 v2.77, with the fan command",
+   "gate": true
+  },
+  {
+   "id": "security",
+   "label": "Security override switch off",
+   "ok": true,
+   "detail": "off",
+   "gate": true
+  },
+  {
+   "id": "channels",
+   "label": "Fan channels",
+   "ok": true,
+   "detail": "7 channels, fans 1 to 7",
+   "gate": true
+  },
+  {
+   "id": "caps",
+   "label": "No maximums or locks",
+   "ok": true,
+   "detail": "every maximum is 255 and nothing is locked",
+   "gate": true
+  },
+  {
+   "id": "baseline",
+   "label": "Native minimums known",
+   "ok": true,
+   "detail": "read from the registers",
+   "gate": true
+  },
+  {
+   "id": "owner",
+   "label": "Only controller",
+   "ok": true,
+   "detail": "one controller",
+   "gate": true
+  },
+  {
+   "id": "sensors",
+   "label": "Temperatures fresh",
+   "ok": true,
+   "detail": "CPU packages and inlet are current",
+   "gate": false
+  },
+  {
+   "id": "fans",
+   "label": "Fans healthy",
+   "ok": true,
+   "detail": "all turning",
+   "gate": false
+  },
+  {
+   "id": "test",
+   "label": "Test passed",
+   "ok": null,
+   "detail": "the small speed-up test has not run yet",
+   "gate": false
+  }
+ ],
+ "ready": false,
+ "pins": {
+  "shown": {
+   "ssh": null,
+   "tls": null
+  },
+  "accepted": {
+   "ssh": "simulated",
+   "tls": "simulated"
+  }
+ },
+ "ilo": {
+  "epoch": 101,
+  "epoch_at": "2026-12-25T13:21:12Z",
+  "epoch_event": "Power restored to iLO (simulated).",
+  "foreign": [],
+  "baseline": {
+   "raw": {
+    "0": 16,
+    "1": 30,
+    "2": 30,
+    "3": 16,
+    "4": 30,
+    "5": 30,
+    "6": 16
+   },
+   "kind": "register",
+   "by": "",
+   "t": 1798204872.4771295,
+   "epoch": 101,
+   "firmware": "iLO 4 v2.77"
+  },
+  "accepted": null,
+  "commissioned": null,
+  "duty_low": {
+   "0": 46,
+   "1": 46,
+   "2": 46,
+   "3": 46,
+   "4": 46,
+   "5": 46,
+   "6": 46
+  },
+  "duty_since": 1798204872.4798927
+ },
+ "registers": {
+  "rows": {
+   "0": {
+    "pwm": 46,
+    "min": 16,
+    "max": 255,
+    "hyst": 0,
+    "blow": 255,
+    "lock": 0
+   },
+   "1": {
+    "pwm": 46,
+    "min": 30,
+    "max": 255,
+    "hyst": 0,
+    "blow": 255,
+    "lock": 0
+   },
+   "2": {
+    "pwm": 46,
+    "min": 30,
+    "max": 255,
+    "hyst": 0,
+    "blow": 255,
+    "lock": 0
+   },
+   "3": {
+    "pwm": 46,
+    "min": 16,
+    "max": 255,
+    "hyst": 0,
+    "blow": 255,
+    "lock": 0
+   },
+   "4": {
+    "pwm": 46,
+    "min": 30,
+    "max": 255,
+    "hyst": 0,
+    "blow": 255,
+    "lock": 0
+   },
+   "5": {
+    "pwm": 46,
+    "min": 30,
+    "max": 255,
+    "hyst": 0,
+    "blow": 255,
+    "lock": 0
+   },
+   "6": {
+    "pwm": 46,
+    "min": 16,
+    "max": 255,
+    "hyst": 0,
+    "blow": 255,
+    "lock": 0
+   }
+  },
+  "t": 1798204872.4771295,
+  "visible": true
+ },
+ "supplies": [],
+ "redundancy": "Fully Redundant",
+ "test": null,
+ "left_raised": null,
+ "config": {
+  "version": 1,
+  "mode": "monitor",
+  "transport": "auto",
+  "local_host": true,
+  "host_uuid": "00000000-0000-4000-8000-00000000d3a0",
+  "profile": "balanced",
+  "profiles": {
+   "balanced": {
+    "name": "Balanced",
+    "note": "Earlier than the iLO on its own, slow to come down.",
+    "min_floor": 20,
+    "max_floor": 100,
+    "target": null,
+    "curves": [
+     {
+      "id": "cpu",
+      "name": "Hottest CPU package",
+      "source": "cpu",
+      "scope": "all",
+      "points": [
+       [
+        40,
+        25
+       ],
+       [
+        50,
+        30
+       ],
+       [
+        60,
+        40
+       ],
+       [
+        70,
+        60
+       ],
+       [
+        80,
+        100
+       ]
+      ]
+     },
+     {
+      "id": "inlet",
+      "name": "Inlet air",
+      "source": "inlet",
+      "scope": "all",
+      "points": [
+       [
+        25,
+        25
+       ],
+       [
+        30,
+        35
+       ],
+       [
+        35,
+        55
+       ],
+       [
+        40,
+        100
+       ]
+      ]
+     }
+    ]
+   },
+   "night": {
+    "name": "Night",
+    "note": "Less added cooling while cool; the same protection when hot.",
+    "min_floor": 15,
+    "max_floor": 100,
+    "target": null,
+    "curves": [
+     {
+      "id": "cpu",
+      "name": "Hottest CPU package",
+      "source": "cpu",
+      "scope": "all",
+      "points": [
+       [
+        40,
+        20
+       ],
+       [
+        50,
+        24
+       ],
+       [
+        60,
+        34
+       ],
+       [
+        70,
+        55
+       ],
+       [
+        80,
+        100
+       ]
+      ]
+     },
+     {
+      "id": "inlet",
+      "name": "Inlet air",
+      "source": "inlet",
+      "scope": "all",
+      "points": [
+       [
+        25,
+        20
+       ],
+       [
+        30,
+        28
+       ],
+       [
+        35,
+        50
+       ],
+       [
+        40,
+        100
+       ]
+      ]
+     }
+    ]
+   },
+   "hot-day": {
+    "name": "Hot day",
+    "note": "A head start for a hot room.",
+    "min_floor": 35,
+    "max_floor": 100,
+    "target": null,
+    "curves": [
+     {
+      "id": "cpu",
+      "name": "Hottest CPU package",
+      "source": "cpu",
+      "scope": "all",
+      "points": [
+       [
+        40,
+        35
+       ],
+       [
+        50,
+        40
+       ],
+       [
+        60,
+        50
+       ],
+       [
+        70,
+        70
+       ],
+       [
+        80,
+        100
+       ]
+      ]
+     },
+     {
+      "id": "inlet",
+      "name": "Inlet air",
+      "source": "inlet",
+      "scope": "all",
+      "points": [
+       [
+        25,
+        35
+       ],
+       [
+        30,
+        45
+       ],
+       [
+        35,
+        65
+       ],
+       [
+        40,
+        100
+       ]
+      ]
+     }
+    ]
+   },
+   "performance": {
+    "name": "Performance",
+    "note": "Loud, for long heavy loads.",
+    "min_floor": 45,
+    "max_floor": 100,
+    "target": null,
+    "curves": [
+     {
+      "id": "cpu",
+      "name": "Hottest CPU package",
+      "source": "cpu",
+      "scope": "all",
+      "points": [
+       [
+        40,
+        45
+       ],
+       [
+        50,
+        50
+       ],
+       [
+        60,
+        60
+       ],
+       [
+        70,
+        80
+       ],
+       [
+        80,
+        100
+       ]
+      ]
+     },
+     {
+      "id": "inlet",
+      "name": "Inlet air",
+      "source": "inlet",
+      "scope": "all",
+      "points": [
+       [
+        25,
+        40
+       ],
+       [
+        30,
+        50
+       ],
+       [
+        35,
+        70
+       ],
+       [
+        40,
+        100
+       ]
+      ]
+     }
+    ]
+   },
+   "low-load": {
+    "name": "Vacation / low load",
+    "note": "For a machine left mostly idle.",
+    "min_floor": 15,
+    "max_floor": 100,
+    "target": null,
+    "curves": [
+     {
+      "id": "cpu",
+      "name": "Hottest CPU package",
+      "source": "cpu",
+      "scope": "all",
+      "points": [
+       [
+        40,
+        18
+       ],
+       [
+        50,
+        24
+       ],
+       [
+        60,
+        38
+       ],
+       [
+        70,
+        60
+       ],
+       [
+        80,
+        100
+       ]
+      ]
+     },
+     {
+      "id": "inlet",
+      "name": "Inlet air",
+      "source": "inlet",
+      "scope": "all",
+      "points": [
+       [
+        25,
+        18
+       ],
+       [
+        30,
+        30
+       ],
+       [
+        35,
+        55
+       ],
+       [
+        40,
+        100
+       ]
+      ]
+     }
+    ]
+   },
+   "boost": {
+    "name": "Boost",
+    "note": "To cool down before or during a heavy job; pick it for a limited time.",
+    "min_floor": 60,
+    "max_floor": 100,
+    "target": null,
+    "curves": [
+     {
+      "id": "cpu",
+      "name": "Hottest CPU package",
+      "source": "cpu",
+      "scope": "all",
+      "points": [
+       [
+        40,
+        60
+       ],
+       [
+        50,
+        60
+       ],
+       [
+        60,
+        70
+       ],
+       [
+        70,
+        90
+       ],
+       [
+        80,
+        100
+       ]
+      ]
+     },
+     {
+      "id": "inlet",
+      "name": "Inlet air",
+      "source": "inlet",
+      "scope": "all",
+      "points": [
+       [
+        25,
+        60
+       ],
+       [
+        30,
+        60
+       ],
+       [
+        35,
+        80
+       ],
+       [
+        40,
+        100
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "groups": {},
+  "schedule": {
+   "enabled": false,
+   "timezone": "UTC",
+   "entries": []
+  },
+  "smoothing": {
+   "hysteresis": 3,
+   "hold": 120,
+   "down_rate": 6,
+   "average": 15
+  },
+  "safety": {
+   "cpu_emergency": 85,
+   "failure_floor": 70,
+   "component_margin": 5,
+   "inlet_alert": 35,
+   "expected_fans": null
+  },
+  "limits": {}
+ },
+ "changes": []
+}

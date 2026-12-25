@@ -117,6 +117,7 @@ button { cursor: pointer; }
 .curve-box .g { stroke: var(--rule); }
 .curve-box .line { stroke: var(--ink); fill: none; stroke-width: 1.75; }
 .curve-box .area { fill: var(--ink); opacity: .05; }
+.curve-box .cap { fill: var(--ink); opacity: .09; }
 .curve-box .pt circle:last-child { fill: var(--surface); stroke: var(--ink); stroke-width: 1.75; }
 .curve-box .pt { cursor: grab; } .curve-box .pt:hover circle:last-child { fill: var(--ink); }
 .curve-box .fs { stroke: var(--accent); }

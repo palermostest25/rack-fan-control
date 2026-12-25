@@ -336,6 +336,7 @@ function flEditor() {
     const c = p.curves[flCurve];
     setHTML(box, `<div class="f-row"><label>${translate("Name")}<input data-p="name" value="${esc(p.name)}" maxlength="40"></label>
         <label>${translate("Never ask less than")}<span class="num"><input type="number" data-p="min_floor" min="0" max="100" value="${p.min_floor}"><span class="muted">%</span></span></label>
+        <label>${translate("Never ask more than")}<span class="num"><input type="number" data-p="max_floor" min="10" max="100" value="${p.max_floor ?? 100}"><span class="muted">%</span></span></label>
         <label>${translate("Keep CPU under")}<span class="num"><input type="number" data-p="target" value="${p.target == null ? "" : Math.round(tv(p.target))}" placeholder="—"><span class="muted">${tu()}</span></span></label></div>
       <p class="help">${esc(translate(p.note || ""))}</p>
       <div class="f-curves" role="group" aria-label="${translate("Curves")}">${p.curves.map((q, i) => `<button type="button" data-curve-i="${i}" aria-pressed="${i === flCurve}">${esc(translate(q.name))}</button>`).join("")}<button type="button" data-curve-add>+ ${translate("Curve")}</button></div>
@@ -363,6 +364,9 @@ function flDrawCurve() {
   for (let t = 20; t <= 100; t += 10) g += `<text x="${flX(t)}" y="${FLH - 9}" text-anchor="middle">${fmt(tv(t))}°</text>`;
   if (c.source === "cpu") g += `<line class="fs" x1="${flX(limit)}" x2="${flX(limit)}" y1="${FLP.t}" y2="${FLH - FLP.b}"/><text class="fs-text" x="${flX(limit) - 4}" y="${FLH - FLP.b - 8}" text-anchor="end">${translate("Emergency")} ${fmt(tv(limit))}°</text>`;
   const line = [[15, pts[0][1]], ...pts, [100, pts.at(-1)[1]]].map(([t, v]) => `${flX(clamp(t, 15, 100)).toFixed(1)},${flY(v).toFixed(1)}`).join(" ");
+  const prof = flDraft.profiles[flProfile], least = prof.min_floor, most = prof.max_floor ?? 100;
+  if (least > 0) g += `<rect class="cap" x="${FLP.l}" y="${flY(least)}" width="${FLW - FLP.l - FLP.r}" height="${flY(0) - flY(least)}"/>`;
+  if (most < 100) g += `<rect class="cap" x="${FLP.l}" y="${flY(100)}" width="${FLW - FLP.l - FLP.r}" height="${flY(most) - flY(100)}"/>`;
   g += `<polygon class="area" points="${flX(15)},${flY(0)} ${line} ${flX(100)},${flY(0)}"/><polyline class="line" points="${line}"/>`;
   const now = flSourceNow(c.source);
   if (now != null) {
@@ -441,7 +445,8 @@ $("#f-plist").addEventListener("click", e => { const b = e.target.closest("[data
 $("#f-pedit").addEventListener("change", e => {
   const p = flDraft.profiles[flProfile], el = e.target;
   if (el.dataset.p === "name") p.name = el.value.trim() || p.name;
-  if (el.dataset.p === "min_floor") p.min_floor = +el.value;
+  if (el.dataset.p === "min_floor") { p.min_floor = +el.value; if ((p.max_floor ?? 100) < p.min_floor) p.max_floor = p.min_floor; }
+  if (el.dataset.p === "max_floor") { p.max_floor = +el.value; if (p.min_floor > p.max_floor) p.min_floor = p.max_floor; }
   if (el.dataset.p === "target") p.target = el.value === "" ? null : fromT(+el.value);
   if (el.dataset.c === "source") { const c = p.curves[flCurve]; c.source = el.value; c.name = el.selectedOptions[0].textContent.slice(0, 60); }
   if (el.dataset.c === "scope") p.curves[flCurve].scope = flScopeOf(el.value);
@@ -461,6 +466,7 @@ $("#f-pclone").onclick = () => {
   const id = flNewId(p.name);
   flDraft.profiles[id] = p; flProfile = id; flTouch();
 };
+$("#f-curves").onclick = () => { flProfile = fl.profile || flProfile; flCurve = 0; flShow("profiles"); $("#f-tabs").scrollIntoView({ behavior: "smooth" }); };
 $("#f-pdefault").onclick = () => { flDraft.profile = flProfile; flTouch(); };
 $("#f-pdelete").onclick = () => {
   if (flDraft.schedule.entries.some(e => e.profile === flProfile)) return toast("The schedule uses this profile", true);

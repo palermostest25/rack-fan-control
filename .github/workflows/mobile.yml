@@ -1,0 +1,74 @@
+name: Apps
+
+# The Android and iOS apps: unit tests, and each whole app in an emulator against the demo server.
+on:
+  push:
+    branches: ["**"]
+    paths: ["mobile/**", "fanctl/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["mobile/**", "fanctl/**", ".github/workflows/mobile.yml"]
+  workflow_call:  # a release (docker.yml) attaches what this makes
+    secrets:
+      ANDROID_KEYSTORE_B64: {required: false}
+      ANDROID_KEYSTORE_PASS: {required: false}
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5
+        with: {distribution: temurin, java-version: 21, cache: gradle}
+      - name: Unit tests and lint
+        working-directory: mobile/android
+        run: ./gradlew --console=plain testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: The whole app in an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: mobile/android/e2e.sh
+      - name: Release build
+        working-directory: mobile/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) export VERSION_NAME="${GITHUB_REF_NAME#v}";; esac
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.jks"
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/key.jks"
+          fi
+          ./gradlew --console=plain assembleRelease
+          if [ -n "$KEYSTORE_B64" ]; then cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/fan-control.apk"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: {name: app-android, path: "${{ runner.temp }}/fan-control.apk", if-no-files-found: ignore}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: {name: shots-android, path: mobile/android/build/shots, if-no-files-found: ignore}
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - name: Unit tests, and the whole app in a simulator
+        run: mobile/ios/build.sh test
+      - name: The app, unsigned
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) export VERSION_NAME="${GITHUB_REF_NAME#v}";; esac
+          BUILD_NUMBER=$GITHUB_RUN_NUMBER mobile/ios/build.sh ipa
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: {name: app-ios, path: mobile/ios/build/fan-control.ipa}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: {name: shots-ios, path: mobile/ios/build/shots, if-no-files-found: ignore}

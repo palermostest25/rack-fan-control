@@ -301,6 +301,7 @@
     <div class="head-meta">
       <span class="status-pill" id="f-phase" role="status">Connecting…</span>
       <span class="mini" id="f-mode" role="group" aria-label="Mode"><button data-fmode="monitor">Monitoring</button><button data-fmode="dry_run">Dry run</button><button data-fmode="control">Control</button></span>
+      <button class="btn" id="f-curves">Fan curves</button>
       <a class="btn" id="f-own" target="_blank" rel="noopener" hidden>Its own page</a>
       <a class="btn f-act" id="f-edit" href="#/">Edit</a>
     </div>
@@ -362,7 +363,7 @@
   </div>
 
   <div class="f-tabs" id="f-tabs" role="tablist" aria-label="Settings">
-    <button role="tab" data-tab="profiles">Profiles</button><button role="tab" data-tab="schedule">Schedule</button><button role="tab" data-tab="safety">Protection</button><button role="tab" data-tab="sensors">Sensors</button><button role="tab" data-tab="checks">Checks</button><button role="tab" data-tab="history">Events</button>
+    <button role="tab" data-tab="profiles">Fan curves</button><button role="tab" data-tab="schedule">Schedule</button><button role="tab" data-tab="safety">Protection</button><button role="tab" data-tab="sensors">Sensors</button><button role="tab" data-tab="checks">Checks</button><button role="tab" data-tab="history">Events</button>
   </div>
   <div class="f-panel" data-tabpanel="profiles">
     <div class="f-plist" id="f-plist" role="group" aria-label="Profiles"></div>
@@ -375,7 +376,7 @@
       <div>
         <div class="curve-box"><svg id="f-curve" viewBox="0 0 520 250"></svg><div class="curve-tip" id="f-tip"></div></div>
         <div class="curve-points" id="f-points" aria-label="Curve points"></div>
-        <p class="help">Drag the points, use the arrow keys, or type below. These are minimums: the server can always run its fans faster on its own.</p>
+        <p class="help">Drag the points, use the arrow keys, or type below. These are minimums: the server can always run its fans faster on its own. The limit gives way when a CPU gets close to its emergency temperature, and does not hold for what you ask for by hand.</p>
       </div>
     </div>
   </div>

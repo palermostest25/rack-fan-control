@@ -311,6 +311,27 @@ class Decisions(unittest.TestCase):
         self.assertEqual({f["want"] for f in d["fans"].values()}, {50.0})
         self.assertIn("b at 65", d["fans"][1]["why"])
 
+    def test_a_limit_is_for_quiet_and_not_for_heat(self):
+        p = self.cfg["profiles"]["balanced"]
+        p["max_floor"] = 40
+        self.assertEqual(self.demand()["fans"][1]["want"], 40)
+        self.assertIn("limited by Balanced", self.demand()["fans"][1]["why"])
+        room = lambda t: [reading("cpu_package", t), reading("inlet", 22)]
+        self.assertEqual(self.demand(room(80))["fans"][1]["want"], 70)   # halfway to the emergency temperature
+        self.assertEqual(self.demand(room(85))["fans"][1]["want"], 100)
+        self.assertEqual(self.demand(runtime={"boost": {"points": 20, "scope": "all"}})["fans"][1]["want"], 60)  # asked for by hand
+        self.assertEqual(self.demand(runtime={"full": True})["fans"][1]["want"], 100)
+        self.assertEqual(self.demand(emergency="hot")["fans"][1]["want"], 100)
+        self.assertEqual(self.demand([reading("inlet", 22)])["fans"][1]["want"], 70)  # no CPU reading: the failure floor
+        self.assertEqual(self.demand(native={n: 55 for n in range(1, 8)})["fans"][1]["want"], 55)
+        p["target"], target = 55, floor.Target()
+        for t in range(0, 600, 10):
+            d = self.demand(target=target, t=t)
+        self.assertEqual(d["fans"][1]["want"], 40)
+        with self.assertRaisesRegex(ValueError, "under the least"):
+            floor.validate_profile({**p, "min_floor": 50}, {})
+        self.assertEqual(floor.validate_profile({k: v for k, v in p.items() if k != "max_floor"}, {})["max_floor"], 100)
+
     def test_boost_is_added_once_to_the_base(self):
         d = self.demand(runtime={"boost": {"points": 10, "scope": [2]}})
         self.assertEqual((d["fans"][1]["want"], d["fans"][2]["want"]), (50, 60))

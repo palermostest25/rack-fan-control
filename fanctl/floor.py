@@ -27,7 +27,7 @@ def _shift(points, by, least):
 
 
 def _profile(name, cpu, inlet, least, target=None, note=""):
-    return {"name": name, "note": note, "min_floor": least, "target": target,
+    return {"name": name, "note": note, "min_floor": least, "max_floor": 100, "target": target,
             "curves": [{"id": "cpu", "name": "Hottest CPU package", "source": "cpu", "scope": "all", "points": cpu},
                        {"id": "inlet", "name": "Inlet air", "source": "inlet", "scope": "all", "points": inlet}]}
 
@@ -164,8 +164,11 @@ def validate_profile(p, groups, what="profile"):
         curves.append({"id": cid, "name": text(c.get("name") or source, "the curve name"), "source": source,
                        "scope": validate_scope(c.get("scope"), groups),
                        "points": validate_points(c.get("points"), f"{name}, {c.get('name') or source}")})
-    target = p.get("target")
-    return {"name": name, "note": str(p.get("note") or "")[:200], "min_floor": number(p.get("min_floor", 0), 0, 100, "the minimum floor"),
+    target, least = p.get("target"), number(p.get("min_floor", 0), 0, 100, "the minimum floor")
+    most = number(p.get("max_floor", 100), 10, 100, "the most to ask for")
+    if most < least:
+        raise ValueError(f"{name}: the most to ask for ({most:g} %) is under the least ({least:g} %)")
+    return {"name": name, "note": str(p.get("note") or "")[:200], "min_floor": least, "max_floor": most,
             "target": None if target is None else number(target, 40, 90, "the target temperature"), "curves": curves}
 
 
@@ -409,6 +412,18 @@ class Target:
         return self.full_since is not None and t - self.full_since >= self.UNMET
 
 
+CAP_LIFT = 10  # °C under the emergency temperature over which a profile's limit gives way
+
+
+def cap(profile, cpu, emergency):
+    """The most a profile asks for now. A limit is for quiet, not for heat: it gives way over the last degrees before
+    the emergency temperature, and does not hold at all without a CPU reading."""
+    most = profile.get("max_floor", 100)
+    if cpu is None:
+        return 100
+    return most + (100 - most) * min(1, max(0, (cpu - (emergency - CAP_LIFT)) / CAP_LIFT))
+
+
 def component_demand(value, crit, margin):
     """What a part near its limit asks for on its own: 60 % at `margin` under it, 100 % at the limit."""
     if value is None or crit is None or value < crit - margin:
@@ -458,7 +473,11 @@ def demand(cfg, profile_id, readings, fans, native, runtime, curves, target, t, 
     cpu = resolve("cpu", readings)
     if cpu is None and "CPU packages" not in missing:
         missing.append("CPU packages")
-    base = {n: max(parts[n], key=lambda p: p[0]) for n in fans}
+    base, most = {n: max(parts[n], key=lambda p: p[0]) for n in fans}, cap(profile, cpu["value"] if cpu else None, cfg["safety"]["cpu_emergency"])
+    for n in fans:
+        limit = max(most, native.get(n, 0))
+        if base[n][0] > limit:
+            base[n] = (limit, f"{base[n][1]}, limited by {profile['name']}")
 
     boost, goal = runtime.get("boost"), runtime.get("target")
     if not goal and profile.get("target"):
@@ -485,7 +504,8 @@ def demand(cfg, profile_id, readings, fans, native, runtime, curves, target, t, 
         if boost and n in fans_of(boost["scope"], groups, fans):
             rows.append((min(100, base[n][0] + boost["points"]), f"{base[n][1]}, plus {boost['points']:g} points", False))
         if goal and extra and n in fans_of(goal["scope"], groups, fans):
-            rows.append((min(100, base[n][0] + extra), f"keeping under {goal['celsius']:g}°C", False))
+            limit = 100 if goal.get("from") != "profile" else max(most, base[n][0])  # what a person asks for by hand goes past it
+            rows.append((min(limit, base[n][0] + extra), f"keeping under {goal['celsius']:g}°C", False))
         for scope, pct in (runtime.get("absolute") or {}).items():
             if n in fans_of(json.loads(scope), groups, fans):
                 rows.append((pct, "your minimum", False))

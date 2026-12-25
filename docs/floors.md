@@ -73,7 +73,16 @@ drivers, so a curve can follow the hottest disk.
 ## Profiles
 
 A profile has one or more **curves**, each from one sensor (the hottest CPU package, a disk, the inlet) to a minimum
-speed. The highest demand wins, always. A **schedule** picks the profile by day and hour. On top of it, by hand, for a
+speed. Drag its points as in a PC's fan tool. The highest demand wins, always. Next to the curves:
+
+- **Never ask less than**: the profile's own minimum;
+- **Never ask more than**: a limit for a quiet room. It holds for the profile only, not for what you ask for by hand, a
+  part near its limit, a missing reading or an emergency, and it gives way over the last 10 °C before the emergency
+  temperature. It is a limit on what Fan Control asks for: the server can always run its fans faster, and its own
+  maximums are never touched;
+- **Keep CPU under**: a temperature to hold, with more cooling than the curves when they are not enough.
+
+A **schedule** picks the profile by day and hour. On top of it, by hand, for a
 while or until cancelled:
 
 - **Keep the CPU under** a temperature: raises the minimum in steps until it holds, and says so when it cannot;

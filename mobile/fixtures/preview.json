@@ -1,0 +1,58 @@
+{
+ "text": "Aim for 60°C for 30 minutes",
+ "warnings": [],
+ "missing": [],
+ "profile": "balanced",
+ "fans": [
+  {
+   "n": 1,
+   "floor": 75.2,
+   "raw": 192,
+   "why": "CPU package 0 at 71°C, plus 10 points",
+   "duty": 18.04
+  },
+  {
+   "n": 2,
+   "floor": 75.2,
+   "raw": 192,
+   "why": "CPU package 0 at 71°C, plus 10 points",
+   "duty": 18.04
+  },
+  {
+   "n": 3,
+   "floor": 75.2,
+   "raw": 192,
+   "why": "CPU package 0 at 71°C, plus 10 points",
+   "duty": 18.04
+  },
+  {
+   "n": 4,
+   "floor": 75.2,
+   "raw": 192,
+   "why": "CPU package 0 at 71°C, plus 10 points",
+   "duty": 18.04
+  },
+  {
+   "n": 5,
+   "floor": 75.2,
+   "raw": 192,
+   "why": "CPU package 0 at 71°C, plus 10 points",
+   "duty": 18.04
+  },
+  {
+   "n": 6,
+   "floor": 75.2,
+   "raw": 192,
+   "why": "CPU package 0 at 71°C, plus 10 points",
+   "duty": 18.04
+  },
+  {
+   "n": 7,
+   "floor": 75.2,
+   "raw": 192,
+   "why": "CPU package 0 at 71°C, plus 10 points",
+   "duty": 18.04
+  }
+ ],
+ "floor": 75.2
+}
