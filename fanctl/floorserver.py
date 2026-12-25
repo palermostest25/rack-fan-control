@@ -1225,6 +1225,10 @@ class FloorServer(Server):
         rows = [s["raw"] for s in self.sent.values() if s["state"] in ("register", "duty")]
         return pct_of(max(rows)) if rows and self.link["state"] == "connected" and self.cfg_floor["mode"] == "control" else None
 
+    def unread(self, readings, fresh):
+        """What is wrong when the BMC has said nothing for a while, or None."""
+        return None if fresh else f"no current reading ({self.redfish_error or self.ipmi_error or 'no answer'})"
+
     def publish(self, now, readings, fans, profile, entry, d):
         """State, history, events and alerts of one cycle."""
         cpu = floor.resolve("cpu", readings)
@@ -1233,10 +1237,8 @@ class FloorServer(Server):
         top = max(d["fans"].items(), key=lambda kv: kv[1]["floor"], default=None)
         reason = top[1]["why"] if top else "waiting for the first readings"
         mode = self.cfg_floor["mode"]
-        error = None
         fresh = [s for s in (self.ipmi_seen, self.redfish_seen) if s and now - s["t"] <= BMC_STALE]
-        if not fresh and now - self.recorded_start > 60:
-            error = f"no current reading ({self.redfish_error or self.ipmi_error or 'no answer'})"
+        error = self.unread(readings, fresh) if now - self.recorded_start > 60 else None
         watts = next((s["watts"] for s in fresh if s.get("watts") is not None), None)
         sensors = {"temps": [{"name": r["name"], "entity": r["source"], "value": r["value"], "cpu": r["kind"] == "cpu_package", "ok": r["quality"] != "fault",
                               "warn": r["crit"]} for r in readings if r["quality"] == "ok" and r["kind"] != "cpu_core"],

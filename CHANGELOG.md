@@ -3,6 +3,11 @@
 Versions follow [semantic versioning](https://semver.org): a major version (`:2`) never removes a setting
 or changes what an existing one does, so pinning the image to it is safe.
 
+## [3.0.1] - 2026-12-25
+
+- A computer without a BMC (*This computer's motherboard*) no longer shows "no current reading" a minute after
+  starting while its sensors are read as they should.
+
 ## [3.0.0] - 2026-12-25
 
 Everything 2.x did stays as it was, with its settings. New:

@@ -235,6 +235,9 @@ class BoardFloorServer(FloorServer):
             r["name"] += " (as wired)"
         return r
 
+    def unread(self, readings, fresh):  # there is no BMC here: the computer's own sensors are all there is
+        return None if any(r["quality"] == "ok" for r in readings) else f"no current reading ({self.host_error or 'no sensor answers'})"
+
     def readings(self, now):
         out = super().readings(now)
         drives = any(r["kind"] == "storage" for r in out)

@@ -928,6 +928,14 @@ class Board(unittest.TestCase):
         self.srv.set_mode("monitor")
         self.assertEqual({n: self.curve(n) for n in self.CURVES}, self.CURVES)
 
+    def test_no_bmc_is_no_fault(self):
+        self.step(20)
+        self.assertIsNone(self.srv.state["error"])
+        self.cpu.unlink()
+        (self.chip / "temp4_input").unlink()
+        self.step(20)
+        self.assertIn("no current reading", self.srv.state["error"])
+
     def test_not_allowed_to_write_is_said(self):
         self.step(3)
         self.srv.ilo["commissioned"] = {"ok": True, "t": 0, "result": "", "firmware": "board"}
