@@ -1,0 +1,11 @@
+{
+  "domain": "rack_fan_control",
+  "name": "Rack Fan Control",
+  "codeowners": ["@palermostest25"],
+  "config_flow": true,
+  "documentation": "https://github.com/palermostest25/rack-fan-control/blob/main/docs/home-assistant.md",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/palermostest25/rack-fan-control/issues",
+  "version": "3.2.0"
+}

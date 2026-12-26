@@ -1,0 +1,63 @@
+{
+  "entity": {
+    "sensor": {
+      "cpu": {
+        "default": "mdi:chip"
+      },
+      "inlet": {
+        "default": "mdi:home-thermometer-outline"
+      },
+      "drive": {
+        "default": "mdi:harddisk"
+      },
+      "fan_speed": {
+        "default": "mdi:fan"
+      },
+      "fan_rpm": {
+        "default": "mdi:fan"
+      },
+      "requested": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "confirmed": {
+        "default": "mdi:fan-auto"
+      },
+      "set_speed": {
+        "default": "mdi:fan-auto"
+      },
+      "reason": {
+        "default": "mdi:information-outline"
+      },
+      "phase": {
+        "default": "mdi:state-machine"
+      }
+    },
+    "select": {
+      "profile": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      },
+      "mode": {
+        "default": "mdi:fan-auto"
+      }
+    },
+    "switch": {
+      "full_cooling": {
+        "default": "mdi:snowflake"
+      },
+      "handover": {
+        "default": "mdi:hand-back-right-outline"
+      }
+    },
+    "number": {
+      "extra_cooling": {
+        "default": "mdi:fan-plus"
+      },
+      "fixed_speed": {
+        "default": "mdi:fan"
+      },
+      "duration": {
+        "default": "mdi:timer-outline"
+      }
+    }
+  }
+}

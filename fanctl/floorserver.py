@@ -233,6 +233,12 @@ class FloorServer(Server):
                 "full": lambda: "Full cooling", "absolute": lambda: f"Minimum {r['pct']:g}%{fans}",
                 "override": lambda: f"Profile {self.cfg_floor['profiles'].get(r['profile'], {}).get('name', r['profile'])}"}[key]()
 
+    def asked(self):
+        """What was asked for by hand and holds now, in words and with the seconds left. Under the lock."""
+        mono = self.mono()
+        return {k: {**v, "left": None if k not in self.deadline else max(0, round(self.deadline[k] - mono)), "text": self.describe(k, v)}
+                for k, v in self.runtime.items()}
+
     def seen_request(self, rid):
         """Whether a change with this id was made already (a double click, a retry after a lost answer)."""
         if not rid:
@@ -1250,7 +1256,8 @@ class FloorServer(Server):
             self.state.update(sensors=sensors, cpu_temp=cpu["value"] if cpu else None, updated=now, error=error, power="on",
                               effective="monitor" if mode == "monitor" else "floor", applied_speed=self.confirmed(),
                               target_speed=top[1]["floor"] if top else None, reason=reason if mode != "monitor" else why, failsafe=failsafe,
-                              dry_run=mode == "dry_run", phase=phase, phase_why=why, profile=profile, entry=entry, following=None)
+                              dry_run=mode == "dry_run", phase=phase, phase_why=why, profile=profile, entry=entry, following=None,
+                              drive=drive["value"] if drive else None)
             if now - self.recorded >= INTERVAL - 1:
                 self.recorded = now
                 packages = [r for r in readings if r["kind"] == "cpu_package"]
@@ -1399,8 +1406,12 @@ class FloorServer(Server):
     def summary(self):
         out = super().summary()
         s = self.state
-        return {**out, "phase": s.get("phase"), "requested": s.get("target_speed"), "confirmed": s["applied_speed"],
-                "profile": self.cfg_floor["profiles"].get(s.get("profile"), {}).get("name")}
+        with self.lock:
+            asked = self.asked()
+        return {**out, "phase": s.get("phase"), "phase_why": s.get("phase_why"), "requested": s.get("target_speed"), "confirmed": s["applied_speed"],
+                "profile": self.cfg_floor["profiles"].get(s.get("profile"), {}).get("name"), "profile_id": s.get("profile"),
+                "profiles": [{"id": k, "name": p["name"]} for k, p in self.cfg_floor["profiles"].items()],
+                "drive": s.get("drive"), "runtime": asked}
 
     def links(self, now):
         """The three questions, kept apart: can temperatures be read, can a minimum be sent, can it be verified."""
@@ -1421,12 +1432,11 @@ class FloorServer(Server):
 
     def view(self):
         """Everything the page shows about this server's floors."""
-        now, mono = self.clock(), self.mono()
+        now = self.clock()
         with self.lock:
             readings, (fans, via) = self.readings(now), self.fans(now)
             d, s = self.decision, dict(self.state)
-            runtime = {k: {**v, "left": None if k not in self.deadline else max(0, round(self.deadline[k] - mono)), "text": self.describe(k, v)}
-                       for k, v in self.runtime.items()}
+            runtime = self.asked()
             base = self.ilo["baseline"] or {"raw": {}}
             rows = []
             for f in fans:

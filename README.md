@@ -79,8 +79,8 @@ a container stop. A watchdog restarts it if it stalls, and a small script on the
   speed, staying clear of each fan's BMC minimum.
 - **Keeps hold of the fans**: checks that they turn as fast as the speed set should make them, and takes them
   back when the BMC grabs them (a host reboot, a BMC reset).
-- **Automation**: Home Assistant, n8n, cron or Proxmox can change modes and hand the fans to the BMC with a
-  scoped token; a host script can add GPU and disk temperatures.
+- **Automation**: a [Home Assistant integration](docs/home-assistant.md) with a device for every server; n8n, cron or
+  Proxmox can change modes and hand the fans to the BMC with a scoped token; a host script can add GPU and disk temperatures.
 - **Looks back**: event marks on the history chart, settings history with undo, the BMC's own event log, CSV.
 - **Alerts** on Discord, ntfy, Gotify or any webhook: failsafe, failed fan, ignored commands, a hot room.
 - **Prometheus metrics**, a **Grafana** dashboard, alert rules, and **Homarr** widgets that share only what
@@ -100,6 +100,7 @@ a container stop. A watchdog restarts it if it stalls, and a small script on the
 [Configuration](#configuration) ·
 [Fan control](#fan-control) ·
 [Phone apps](docs/apps.md) ·
+[Home Assistant](docs/home-assistant.md) ·
 [Alerts](#alerts) ·
 [Integrations](#integrations) ·
 [Diagnostics](#something-wrong-with-your-hardware) ·
@@ -525,11 +526,14 @@ Dashboards → New → Import, and pick your Prometheus data source.
 
 <img alt="Embed widget" src="docs/embed.jpg" width="420">
 
-**Automation** (Home Assistant, n8n, cron, a script): on the Automation page, create a control token. It
-reads what a read-only account sees, changes the mode, speeds and targets, and hands the fans to the BMC.
+**Home Assistant** has [its own integration](docs/home-assistant.md).
+
+**Automation** (n8n, cron, a script): on the Automation page, create a control token. It
+reads what a read-only account sees, changes the mode, speeds and targets, hands the fans to the BMC,
+and on a server driven by minimums picks one of its profiles or asks for more cooling (`POST /api/floor/ask`, `extend`, `cancel`).
 The protections (failsafe, exhaust limit, BMC thresholds, minimum speed, Dell's PCIe cooling) stay with an
 admin: a leaked token cannot weaken them. It never sees BMC accounts and cannot change servers, alerts,
-tokens or backups, and every change it makes is logged with its name. The page fills in `curl` examples and a Home Assistant `rest_command` and sensor for your servers.
+tokens or backups, and every change it makes is logged with its name. The page fills in `curl` examples for your servers.
 
 ```bash
 curl -X POST -H "Authorization: Bearer <control token>" -H "Content-Type: application/json" \

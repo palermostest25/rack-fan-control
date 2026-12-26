@@ -1006,6 +1006,7 @@ class Server:
         settings = self.settings()
         return {**self.info(), "model": s["model"], "cpu_temp": s["cpu_temp"], "effective": s["effective"],
                 "mode": settings["mode"], "failsafe_temp": settings["failsafe_temp"],
+                "fixed_speed": settings["fixed_speed"], "handed_until": self.handed_until,
                 "applied_speed": s["applied_speed"], "failsafe": s["failsafe"], "error": s["error"],
                 "dry_run": s["dry_run"], "reason": s["reason"], "following": s.get("following"),
                 "power": s["power"], "updated": s["updated"],

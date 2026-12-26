@@ -669,8 +669,8 @@
     <div class="int-main">
       <section class="int-step">
         <h2><span class="n">1</span> Create a control token</h2>
-        <p>It reads what a read-only account sees, changes the mode, speeds and targets, and hands the fans to the
-          BMC. The protections (failsafe, limits, minimum speed) stay with an admin. It never sees BMC accounts and
+        <p>It reads what a read-only account sees, changes the mode, speeds and targets, hands the fans to the
+          BMC, and on a server driven by minimums picks one of its profiles or asks for more cooling. The protections (failsafe, limits, minimum speed) stay with an admin. It never sees BMC accounts and
           cannot change servers, alerts, tokens or backups. Every change it makes is logged with its name.</p>
         <div class="tokens" data-kind="control"></div>
       </section>
@@ -681,7 +681,8 @@
       </section>
       <section class="int-step">
         <h2><span class="n">3</span> Home Assistant</h2>
-        <p data-i18n="au-ha">Two buttons and a sensor, for <code>configuration.yaml</code>; the token goes in <code>secrets.yaml</code>.</p>
+        <p data-i18n="au-ha">The <a href="https://github.com/palermostest25/rack-fan-control/blob/main/docs/home-assistant.md" target="_blank" rel="noopener">integration</a> makes a device of every
+          server, with its sensors and controls: install it through HACS and give it this address and the token. By hand, two buttons and a sensor, for <code>configuration.yaml</code>; the token goes in <code>secrets.yaml</code>.</p>
         <div class="code"><pre tabindex="0" id="au-ha"></pre><button class="copy" data-copy="au-ha">Copy</button></div>
       </section>
       <section class="int-step">
@@ -708,6 +709,7 @@
         <tr><td><code>GET /api/overview</code></td><td>Every server, briefly</td></tr>
         <tr><td><code>GET /api/state</code></td><td>One server in full, with its history</td></tr>
         <tr><td><code>POST /api/settings</code></td><td>Mode, speeds, targets, quiet hours; not the protections</td></tr>
+        <tr><td><code>POST /api/floor/ask</code></td><td>A profile, or more cooling, on a server driven by minimums</td></tr>
         <tr><td><code>POST /api/handover</code></td><td>The fans to the BMC for some minutes; 0 takes them back</td></tr>
       </tbody></table>
       <p data-i18n="au-server" class="hint">Add <code>?server=</code> with the server's id. The protections apply to every change, whoever makes it.</p>

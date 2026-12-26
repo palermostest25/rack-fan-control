@@ -115,6 +115,33 @@ class Systems(unittest.TestCase):
         self.assertEqual((thermal["schema"], [s["id"] for s in thermal["servers"]]), ("fan-control.thermal/v1", [SID]))
         self.assertNotIn(self.token, json.dumps(self.hub("GET", "/api/systems", cookie=self.admin)[1]))
 
+    def test_2b_an_automation_through_the_page(self):
+        """A control token of the page may pick a profile and ask for cooling on an agent, and no more. The page speaks to
+        the agent with its own, stronger token, so what a control token may not do has to be refused here."""
+        st, row, _ = self.hub("POST", "/api/tokens", {"name": "HA", "kind": "control"}, self.admin)
+        self.assertEqual(st, 200)
+
+        def as_token(method, path, body=None):
+            c = http.client.HTTPConnection("127.0.0.1", self.hub_port, timeout=20)
+            c.request(method, path, None if body is None else json.dumps(body), {"Content-Type": "application/json", "Authorization": "Bearer " + row["token"]})
+            r = c.getresponse()
+            out = r.status, json.loads(r.read())
+            c.close()
+            return out
+        st, v = as_token("POST", f"/api/floor/ask?server={SID}", {"key": "override", "profile": "night", "minutes": 5})
+        self.assertEqual((st, v["runtime"]["override"]["profile"]), (200, "night"))
+        self.assertIn('token "HA"', v["runtime"]["override"]["by"])
+        self.wait(lambda: as_token("GET", "/api/overview")[1]["servers"][0]["runtime"]["override"]["profile"] == "night")
+        self.assertIn({"id": "night", "name": "Night"}, as_token("GET", "/api/overview")[1]["servers"][0]["profiles"])
+        self.assertEqual(as_token("POST", f"/api/floor/extend?server={SID}", {"key": "override", "minutes": 5})[0], 200)
+        self.assertEqual(as_token("POST", f"/api/floor/cancel?server={SID}", {"keys": ["override"]})[1]["runtime"].get("override"), None)
+        for path in ("mode", "config", "undo", "pins", "accept-baseline", "reset-ilo", "test"):
+            with self.subTest(path=path):
+                self.assertEqual(as_token("POST", f"/api/floor/{path}?server={SID}", {})[0], 401)
+        st, v = as_token("POST", f"/api/settings?server={SID}", {"mode": "fixed", "failsafe_temp": 90})
+        self.assertEqual((st, "failsafe_temp" in v["error"]), (403, True))
+        self.hub("POST", "/api/tokens/revoke", {"id": row["id"]}, self.admin)
+
     def test_3_the_command(self):
         out = self.cli("target", "60", "--minutes", "30")
         self.assertEqual((out.returncode, out.stderr), (0, ""))

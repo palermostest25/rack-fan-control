@@ -1,0 +1,194 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Rack Fan Control",
+        "description": "Every server of this Fan Control becomes a device.",
+        "data": {
+          "url": "Address",
+          "token": "Control token"
+        },
+        "data_description": {
+          "url": "Of your Fan Control page, for example https://192.168.1.20:8443. The central page shows every machine.",
+          "token": "Made in Fan Control under Automation. It cannot change protections, servers or accounts."
+        }
+      },
+      "reconfigure": {
+        "title": "Rack Fan Control",
+        "description": "A new address or token for the same Fan Control.",
+        "data": {
+          "url": "Address",
+          "token": "Control token"
+        },
+        "data_description": {
+          "url": "Of your Fan Control page, for example https://192.168.1.20:8443. The central page shows every machine.",
+          "token": "Made in Fan Control under Automation. It cannot change protections, servers or accounts."
+        }
+      },
+      "trust": {
+        "title": "Is this your Fan Control?",
+        "description": "{url} made its own certificate, as Fan Control does. Your token has not been sent yet.\n\nThe same fingerprint is on its web page, under Systems:\n\n`{fingerprint}`\n\nSubmit to trust this installation from now on, and nothing else at that address."
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Fan Control again",
+        "description": "{url} no longer accepts the token, or shows another certificate than the one you accepted. If it is the certificate, you see the new fingerprint next.",
+        "data": {
+          "token": "Control token"
+        },
+        "data_description": {
+          "token": "Leave it empty to keep the one there is."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Only the address: https://name-or-ip:port",
+      "invalid_auth": "This token is not accepted. It has to be a control token.",
+      "cannot_connect": "No answer from a Fan Control at this address."
+    },
+    "abort": {
+      "already_configured": "This Fan Control is already set up.",
+      "invalid_auth": "This token is not accepted. Start again with a control token.",
+      "certificate": "The certificate changed while you looked at it. Nothing was sent; start again.",
+      "reauth_successful": "Signed in again.",
+      "reconfigure_successful": "Changed."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu": {
+        "name": "Hottest CPU"
+      },
+      "inlet": {
+        "name": "Inlet air"
+      },
+      "drive": {
+        "name": "Hottest drive"
+      },
+      "fan_speed": {
+        "name": "Fan speed"
+      },
+      "fan_rpm": {
+        "name": "Fan RPM"
+      },
+      "power": {
+        "name": "Power"
+      },
+      "requested": {
+        "name": "Requested minimum"
+      },
+      "confirmed": {
+        "name": "Confirmed minimum"
+      },
+      "set_speed": {
+        "name": "Set speed"
+      },
+      "reason": {
+        "name": "Reason"
+      },
+      "phase": {
+        "name": "Phase",
+        "state": {
+          "starting": "Starting",
+          "active": "Active",
+          "monitoring": "Monitoring",
+          "dry_run": "Dry run",
+          "testing": "Testing",
+          "handover": "Handing back",
+          "reconnecting": "Reconnecting",
+          "degraded": "Degraded",
+          "security": "Security check failed",
+          "failsafe": "Failsafe",
+          "emergency": "Emergency"
+        },
+        "state_attributes": {
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem",
+        "state_attributes": {
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "failsafe": {
+        "name": "Failsafe"
+      }
+    },
+    "select": {
+      "profile": {
+        "name": "Profile",
+        "state": {
+          "schedule": "Follow the schedule"
+        },
+        "state_attributes": {
+          "in_use": {
+            "name": "In use"
+          }
+        }
+      },
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "auto": "Automatic (BMC)",
+          "fixed": "Fixed speed",
+          "curve": "Curve",
+          "smart": "Smart"
+        }
+      }
+    },
+    "switch": {
+      "full_cooling": {
+        "name": "Full cooling",
+        "state_attributes": {
+          "until": {
+            "name": "Until"
+          }
+        }
+      },
+      "handover": {
+        "name": "Fans to the BMC",
+        "state_attributes": {
+          "until": {
+            "name": "Until"
+          }
+        }
+      }
+    },
+    "number": {
+      "extra_cooling": {
+        "name": "Extra cooling",
+        "state_attributes": {
+          "until": {
+            "name": "Until"
+          }
+        }
+      },
+      "fixed_speed": {
+        "name": "Fixed speed"
+      },
+      "duration": {
+        "name": "Duration of requests"
+      }
+    }
+  },
+  "exceptions": {
+    "token": {
+      "message": "Fan Control does not accept the token any more."
+    },
+    "certificate": {
+      "message": "Fan Control shows another certificate than the one you accepted."
+    },
+    "no_answer": {
+      "message": "Fan Control does not answer: {error}"
+    },
+    "refused": {
+      "message": "Fan Control did not do that: {error}"
+    }
+  }
+}

@@ -1,0 +1,194 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Rack Fan Control",
+        "description": "Cada servidor deste Fan Control passa a ser um dispositivo.",
+        "data": {
+          "url": "Endereço",
+          "token": "Token de controlo"
+        },
+        "data_description": {
+          "url": "Da página do Fan Control, por exemplo https://192.168.1.20:8443. A página central mostra todas as máquinas.",
+          "token": "Criado no Fan Control, em Automação. Não pode mudar proteções, servidores nem contas."
+        }
+      },
+      "reconfigure": {
+        "title": "Rack Fan Control",
+        "description": "Um novo endereço ou token para o mesmo Fan Control.",
+        "data": {
+          "url": "Endereço",
+          "token": "Token de controlo"
+        },
+        "data_description": {
+          "url": "Da página do Fan Control, por exemplo https://192.168.1.20:8443. A página central mostra todas as máquinas.",
+          "token": "Criado no Fan Control, em Automação. Não pode mudar proteções, servidores nem contas."
+        }
+      },
+      "trust": {
+        "title": "Este é o seu Fan Control?",
+        "description": "{url} criou o seu próprio certificado, como o Fan Control faz. O token ainda não foi enviado.\n\nA mesma impressão digital está na página web, em Sistemas:\n\n`{fingerprint}`\n\nSubmeta para confiar nesta instalação a partir de agora, e em mais nada nesse endereço."
+      },
+      "reauth_confirm": {
+        "title": "Inicie sessão no Fan Control outra vez",
+        "description": "{url} já não aceita o token, ou mostra um certificado diferente do que aceitou. Se for o certificado, verá a nova impressão digital a seguir.",
+        "data": {
+          "token": "Token de controlo"
+        },
+        "data_description": {
+          "token": "Deixe vazio para manter o atual."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Só o endereço: https://nome-ou-ip:porta",
+      "invalid_auth": "Este token não é aceite. Tem de ser um token de controlo.",
+      "cannot_connect": "Nenhum Fan Control responde neste endereço."
+    },
+    "abort": {
+      "already_configured": "Este Fan Control já está configurado.",
+      "invalid_auth": "Este token não é aceite. Recomece com um token de controlo.",
+      "certificate": "O certificado mudou enquanto o via. Nada foi enviado; recomece.",
+      "reauth_successful": "Sessão iniciada outra vez.",
+      "reconfigure_successful": "Alterado."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu": {
+        "name": "CPU mais quente"
+      },
+      "inlet": {
+        "name": "Ar de entrada"
+      },
+      "drive": {
+        "name": "Disco mais quente"
+      },
+      "fan_speed": {
+        "name": "Velocidade das ventoinhas"
+      },
+      "fan_rpm": {
+        "name": "RPM das ventoinhas"
+      },
+      "power": {
+        "name": "Potência"
+      },
+      "requested": {
+        "name": "Mínimo pedido"
+      },
+      "confirmed": {
+        "name": "Mínimo confirmado"
+      },
+      "set_speed": {
+        "name": "Velocidade definida"
+      },
+      "reason": {
+        "name": "Motivo"
+      },
+      "phase": {
+        "name": "Fase",
+        "state": {
+          "starting": "A iniciar",
+          "active": "Ativo",
+          "monitoring": "A monitorizar",
+          "dry_run": "Simulação",
+          "testing": "A testar",
+          "handover": "A devolver",
+          "reconnecting": "A ligar de novo",
+          "degraded": "Degradado",
+          "security": "Verificação de segurança falhou",
+          "failsafe": "Failsafe",
+          "emergency": "Emergência"
+        },
+        "state_attributes": {
+          "detail": {
+            "name": "Detalhe"
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problema",
+        "state_attributes": {
+          "detail": {
+            "name": "Detalhe"
+          }
+        }
+      },
+      "failsafe": {
+        "name": "Failsafe"
+      }
+    },
+    "select": {
+      "profile": {
+        "name": "Perfil",
+        "state": {
+          "schedule": "Seguir o horário"
+        },
+        "state_attributes": {
+          "in_use": {
+            "name": "Em uso"
+          }
+        }
+      },
+      "mode": {
+        "name": "Modo",
+        "state": {
+          "auto": "Automático (BMC)",
+          "fixed": "Velocidade fixa",
+          "curve": "Curva",
+          "smart": "Inteligente"
+        }
+      }
+    },
+    "switch": {
+      "full_cooling": {
+        "name": "Arrefecimento máximo",
+        "state_attributes": {
+          "until": {
+            "name": "Até"
+          }
+        }
+      },
+      "handover": {
+        "name": "Ventoinhas para o BMC",
+        "state_attributes": {
+          "until": {
+            "name": "Até"
+          }
+        }
+      }
+    },
+    "number": {
+      "extra_cooling": {
+        "name": "Arrefecimento extra",
+        "state_attributes": {
+          "until": {
+            "name": "Até"
+          }
+        }
+      },
+      "fixed_speed": {
+        "name": "Velocidade fixa"
+      },
+      "duration": {
+        "name": "Duração dos pedidos"
+      }
+    }
+  },
+  "exceptions": {
+    "token": {
+      "message": "O Fan Control já não aceita o token."
+    },
+    "certificate": {
+      "message": "O Fan Control mostra um certificado diferente do que aceitou."
+    },
+    "no_answer": {
+      "message": "O Fan Control não responde: {error}"
+    },
+    "refused": {
+      "message": "O Fan Control não fez isso: {error}"
+    }
+  }
+}

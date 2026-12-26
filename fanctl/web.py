@@ -708,10 +708,12 @@ def floor_or_404(h):
     return srv
 
 
-def floor_route(path):
-    """A change to a server's floors: admin or hub, a JSON object in, the new view out, refusals as 400."""
+def floor_route(path, access="operate"):
+    """A change to a server's floors: admin or hub, a JSON object in, the new view out, refusals as 400.
+    With access "control" a control token may make it too: only what picks among the profiles an admin made or
+    asks for cooling on top. The emergency, failure and component protections apply after all of it."""
     def register(fn):
-        @route("POST", path, "operate")
+        @route("POST", path, access)
         def run(h):
             srv = floor_or_404(h)
             if srv is None:
@@ -755,17 +757,17 @@ def post_floor_mode(h, srv):
     return srv.set_mode(h.body.get("mode"), h.who())
 
 
-@floor_route(r"/api/floor/ask")
+@floor_route(r"/api/floor/ask", "control")
 def post_floor_ask(h, srv):
     srv.ask(h.body.get("key"), h.body, h.who())
 
 
-@floor_route(r"/api/floor/extend")
+@floor_route(r"/api/floor/extend", "control")
 def post_floor_extend(h, srv):
     srv.extend(h.body.get("key"), h.body.get("minutes"), h.who())
 
 
-@floor_route(r"/api/floor/cancel")
+@floor_route(r"/api/floor/cancel", "control")
 def post_floor_cancel(h, srv):
     keys = h.body.get("keys")
     if not isinstance(keys, list):
@@ -1058,6 +1060,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(403, {"error": "this account can only look"})
             try:
                 if access in ("viewer", "control", "operate") and "~" in self.query.get("server", [""])[0]:
+                    # over there this arrives with the hub's own token, which may change the protections: so it is checked here
+                    named = [k for k in PROTECTIONS if k in self.body] if self.route == "/api/settings" and method == "POST" else []
+                    if named and self.role() != "admin" and not self.hub_token():
+                        return self.send(403, {"error": f"a control token cannot change {', '.join(named)}; an admin can"})
                     return fleet.forward(self, method)
                 return fn(self, *match.groups())
             except Exception as e:

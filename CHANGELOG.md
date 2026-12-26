@@ -3,6 +3,18 @@
 Versions follow [semantic versioning](https://semver.org): a major version (`:2`) never removes a setting
 or changes what an existing one does, so pinning the image to it is safe.
 
+## [3.2.0] - 2026-12-26
+
+- **A Home Assistant integration**, installed through HACS from this repository: a device for every server with its
+  temperatures, fan speeds, power, requested and confirmed minimum, reason, phase and problem, and controls for the
+  profile, full and extra cooling, or mode, fixed speed and hand-over. See [docs/home-assistant.md](docs/home-assistant.md).
+- **Control tokens** may now pick a profile and ask for cooling on a server driven by minimums (`/api/floor/ask`, `extend`
+  and `cancel`), existing tokens included. Curves, limits, protections and turning control on or off stay with an admin.
+- **Security**: a control token of a central page could change the protections (failsafe temperature, limits, minimum speed)
+  of a server whose speed is set *behind* that page. It is refused now, as it always was on the server's own page. Updating
+  the central page is enough.
+- The overview also gives the profiles, what was asked for, the hottest drive, the fixed speed and the end of a hand-over.
+
 ## [3.1.0] - 2026-12-25
 
 - **Apps for Android and iPhone**, native on each (Kotlin and Compose, Swift and SwiftUI): every machine on one page,

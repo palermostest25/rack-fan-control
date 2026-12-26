@@ -42,6 +42,11 @@ It is not meant to be exposed to the internet.
   metrics token opens `/metrics` only. Neither can sign in or make a change. Tokens created in the
   dashboard are stored as a SHA-256 hash (`tokens.json`, mode 600), shown once, compared in constant time,
   and can be revoked one by one; `EMBED_TOKEN` and `METRICS_TOKEN` from the environment work alongside.
+- **Control tokens** (Home Assistant, automations) read what a viewer reads and change what cannot weaken a
+  protection: modes, speeds and hand-overs of a server whose speed is set; on one driven by minimums, which of the
+  admin's profiles applies, and cooling on top. A profile can ask for less than another, never for less than its own
+  minimum, and the emergency, failure and component protections apply to all. Changes to a server behind a central
+  page are checked on the central page too.
 - **Outbound requests**: only to the BMCs, the alert channels you configure, and GitHub's API twice a day
   for the latest release (`UPDATE_CHECK=false` turns that off). Nothing about your servers is sent.
 - **Credentials**: iDRAC passwords are read from the environment, passed to `ipmitool` through its

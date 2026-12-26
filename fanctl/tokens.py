@@ -1,6 +1,6 @@
 """Access tokens created in the dashboard: "widget" (the embed page and /api/widget), "metrics"
 (/metrics), both read-only, and "control" (for automations: what a read-only account sees, plus fan
-settings and the hand-over; never BMC accounts, servers, alerts, tokens or backups). "sensor" pushes host
+settings, the hand-over and, among minimums, which profile applies and cooling on top; never BMC accounts, servers, alerts, tokens or backups). "sensor" pushes host
 temperatures, "thermal" reads /api/v1/thermal and nothing else, and "hub" lets another Fan Control show and
 control this one's fans (see fleet.py). Only a SHA-256
 of each is stored, so the file cannot hand them out; the token itself is shown once, when it is

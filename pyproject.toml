@@ -17,3 +17,5 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S", "B", "E741"]
 "e2e/*" = ["S"]
+"tests_ha/*" = ["S"]
+"custom_components/*" = ["UP"]  # Home Assistant runs on a newer Python than this file targets

@@ -169,10 +169,11 @@ const PT = {
   "Create a control token": "Crie um token de controlo",
   "Change the fan mode or hand the fans to the BMC from Home Assistant, n8n, cron or a script.":
     "Mude o modo das ventoinhas ou entregue-as ao BMC a partir do Home Assistant, n8n, cron ou de um script.",
-  "It reads what a read-only account sees, changes the mode, speeds and targets, and hands the fans to the BMC. The protections (failsafe, limits, minimum speed) stay with an admin. It never sees BMC accounts and cannot change servers, alerts, tokens or backups. Every change it makes is logged with its name.":
-    "Lê o que uma conta só de leitura vê, muda o modo, as velocidades e os alvos, e entrega as ventoinhas ao BMC. As proteções (failsafe, limites, velocidade mínima) ficam com um administrador. Nunca vê as contas dos BMC e não pode mudar servidores, alertas, tokens nem cópias de segurança. Cada alteração que faz fica registada com o seu nome.",
+  "It reads what a read-only account sees, changes the mode, speeds and targets, hands the fans to the BMC, and on a server driven by minimums picks one of its profiles or asks for more cooling. The protections (failsafe, limits, minimum speed) stay with an admin. It never sees BMC accounts and cannot change servers, alerts, tokens or backups. Every change it makes is logged with its name.":
+    "Lê o que uma conta só de leitura vê, muda o modo, as velocidades e os alvos, entrega as ventoinhas ao BMC e, num servidor comandado por mínimos, escolhe um dos seus perfis ou pede mais arrefecimento. As proteções (failsafe, limites, velocidade mínima) ficam com um administrador. Nunca vê as contas dos BMC e não pode mudar servidores, alertas, tokens nem cópias de segurança. Cada alteração que faz fica registada com o seu nome.",
   "Send it as a Bearer header. Settings take only the fields you send; the rest stay as they are.":
     "Envie-o num cabeçalho Bearer. As definições mudam só nos campos que enviar; o resto fica como está.",
+  "A profile, or more cooling, on a server driven by minimums": "Um perfil, ou mais arrefecimento, num servidor comandado por mínimos",
   "Every server, briefly": "Todos os servidores, em resumo", "One server in full, with its history": "Um servidor completo, com o histórico",
   "Mode, speeds, targets, quiet hours; not the protections": "Modo, velocidades, alvos, horário silencioso; não as proteções",
   "The fans to the BMC for some minutes; 0 takes them back": "As ventoinhas para o BMC durante uns minutos; 0 retoma-as", "Name, e.g. Prometheus": "Nome, p. ex. Prometheus", "never": "nunca",
@@ -601,7 +602,7 @@ const PT_HTML = {
   "pm-where": "No <code>prometheus.yml</code>. Mude o endereço se o Prometheus chegar a este painel por outro caminho.",
   "pm-interval": "Os BMCs são lidos a cada <span id=\"pm-interval\"></span> s, por isso recolher mais vezes não acrescenta nada.",
   "pm-check": "Prometheus → Status → Targets deve mostrar <b>fan-control</b> como <b>UP</b>. Depois experimente <code>fanctl_cpu_temperature_celsius</code> na caixa de consulta.",
-  "au-ha": "Dois botões e um sensor, para o <code>configuration.yaml</code>; o token vai para o <code>secrets.yaml</code>.",
+  "au-ha": "A <a href=\"https://github.com/palermostest25/rack-fan-control/blob/main/docs/home-assistant.md\" target=\"_blank\" rel=\"noopener\">integração</a> cria um dispositivo por servidor, com os seus sensores e controlos: instale-a pelo HACS e dê-lhe este endereço e o token. À mão, dois botões e um sensor, para o <code>configuration.yaml</code>; o token vai para o <code>secrets.yaml</code>.",
   "au-server": "Junte <code>?server=</code> com o id do servidor. As proteções aplicam-se a todas as alterações, venham de onde vierem.",
   "au-pve": "O BMC fica com as ventoinhas enquanto as cópias de segurança correm e devolve-as quando acabam. Guarde isto como <code>/usr/local/bin/fan-control-backup</code>, torne-o executável e junte <code>script: /usr/local/bin/fan-control-backup</code> ao <code>/etc/vzdump.conf</code>.",
   "au-forget": "Para deixar de os usar, envie <code>{\"forget\": true}</code> para o mesmo endereço.",
